@@ -1,0 +1,93 @@
+name: Graph demo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pages.yml
+      - examples/**
+      - package*.json
+      - site/**
+      - src/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci
+      - run: python -m pip install 'relate-db==1.4.0' 'neo4j-viz==1.14.0'
+      - name: Install the signed Relate release
+        env:
+          RELATE_VERSION: 1.4.0
+          DO_NOT_TRACK: '1'
+          XDG_CONFIG_HOME: ${{ runner.temp }}/corelate-config
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          asset=relate-darwin-arm64
+          release="https://github.com/relatedb/relate/releases/download/v$RELATE_VERSION"
+          for file in "$asset" SHA256SUMS SHA256SUMS.sig; do
+            curl --fail --silent --show-error --location --retry 2 "$release/$file" -o "$file"
+          done
+          echo 'relate-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHgv/GHY5mtv/HopH/J/T7KrTT7eOVFEG2ueT4iRKwbK relate-release' > allowed_signers
+          ssh-keygen -Y verify -f allowed_signers -I relate-release -n relate-release -s SHA256SUMS.sig < SHA256SUMS
+          test "$(head -n 1 SHA256SUMS)" = "# relate-release-version: v$RELATE_VERSION"
+          grep "  $asset$" SHA256SUMS | shasum -a 256 -c -
+          chmod +x "$asset"
+          "./$asset" extension install git-to-graph --version 0.14.0
+      - name: Verify and render the synthetic fixture
+        env:
+          DO_NOT_TRACK: '1'
+          XDG_CONFIG_HOME: ${{ runner.temp }}/corelate-config
+        run: |
+          set -euo pipefail
+          demo="$(mktemp -d "$RUNNER_TEMP/corelate-demo.XXXXXX")"
+          output="$RUNNER_TEMP/corelate-pages"
+          npm run demo -- "$demo/plan"
+          node examples/verify-demo.js "$demo/plan"
+          node examples/demo-history.js "$demo/plan" "$RUNNER_TEMP/relate-darwin-arm64"
+          mkdir -p "$output/graphs" "$output/evidence"
+          cp -R site/. "$output/"
+          python examples/render-demo-graph.py "$demo/plan/graph.rl" "$output/graphs/relate-plan.html"
+          python examples/render-demo-graph.py "$demo/plan-without-authorization-edge/graph.rl" "$output/graphs/relate-control.html"
+          python examples/render-demo-graph.py --history "$demo/plan-native-history/trial/trial.rl" "$output/graphs/relate-history.html"
+          for log in base-media head-media base-export head-export; do
+            cp "$demo/plan-evidence/$log.tap" "$output/evidence/$log.tap"
+          done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/corelate-pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy graph demo
+        id: deployment
+        uses: actions/deploy-pages@v4

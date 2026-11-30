@@ -1,12 +1,23 @@
-![CoRelate logo on a deep navy and teal background](assets/readme-banner.svg)
-
 # CoRelate
 
-CoRelate turns a Git change into a shadow CI plan with a graph path explaining why an unchanged test should run. CI reviewers can inspect that path before trusting the recommendation.
+**See why an unchanged test should run.** CoRelate uses Relate to turn a Git diff into a reviewable CI test plan with exact test files and the relationships that connect them to the change.
+
+[Explore the live graphs](https://ronaldtebrake.github.io/corelate/) · [Reproduce the demo](#run-the-demo) · [View GitHub Actions](https://github.com/ronaldtebrake/corelate/actions/workflows/test.yml)
+
+## What the demo proves
+
+The fixture changes only `authorization/access.js`. Both test files stay identical across the two Git trees.
+
+| Exact test | Base | PR tree | Shadow plan |
+| --- | --- | --- | --- |
+| `media/unchanged.test.js` | Pass | Fail | Run |
+| `export/unchanged.test.js` | Pass | Pass | Propose omitting |
+
+Remove the media-to-authorization relationship and the plan misses the failing test. Relate’s first-party Git importer independently surfaces it through an earlier commit that changed the authorization file and the media test together.
 
 ## How it uses Relate
 
-The planner uses the embedded `@relate/relate` JavaScript SDK to query relationships among changed files, reviewed component dependencies, and executable test tasks. Optional Relate Git history and native runner evidence support deeper investigation. The planner follows dependency paths in Relate to make each recommendation.
+The embedded `@relate/relate` JavaScript SDK queries the relationships among changed files, reviewed component dependencies, and executable test tasks. In the demo, the `media-behavior` task reaches the changed file through the `media` and `authorization` components.
 
 Each plan persists its graph in a single `graph.rl` file. A single file makes the graph portable and lets a reviewer reopen the exact analysis snapshot after the planner exits. The snapshot also contains `report.html`, an offline graph inspector, and `graph.json`, the exported facts and relationships.
 
@@ -27,7 +38,7 @@ node src/cli.js explain --snapshot "$demo_dir/plan" --task media-behavior
 node examples/verify-demo.js "$demo_dir/plan"
 ```
 
-Open `$demo_dir/plan/report.html`. Relate follows the authorization dependency to the unchanged media test. The native runner verifies that the media test passes at base and fails after the change. The unchanged export test passes on both revisions, and the plan proposes omitting it. The demo prints the path to the exact-tree test results, with the original TAP logs next to them. The planner produces advisory decisions, and the demo runs both jobs to check them.
+Open `$demo_dir/plan/report.html` for the dependency path. The demo runs both jobs on both Git trees to check the recommendations. It prints the location of the original TAP logs and exact-tree test results.
 
 The demo also generates `plan-without-authorization-edge`, a deliberate control with one dependency removed. Both plans use the same Git trees. The control would omit the failing media test, and the validator flags that omission. The verifier reopens both Relate stores read-only, checks the graph difference and snapshot hashes, and reruns both tests at both revisions from the Git bundle under `plan-evidence`.
 

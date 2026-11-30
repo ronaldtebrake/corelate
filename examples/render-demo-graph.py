@@ -37,7 +37,7 @@ def main():
             graph,
             layout=Layout.HIERARCHICAL,
             layout_options={"direction": Direction.DOWN},
-            height="620px",
+            height="100vh",
             fit=True,
             theme="light",
         ).data

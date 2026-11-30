@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore how CoRelate uses Relate to select an unchanged test after a code change.">
+  <meta name="theme-color" content="#f8fbfd">
+  <title>CoRelate · From a change to a test</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="explorer.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="wordmark" href="#top" aria-label="CoRelate home">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        CoRelate
+      </a>
+      <nav aria-label="Site">
+        <a href="#explore">Graph explorer</a>
+        <a href="https://github.com/ronaldtebrake/corelate">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="container hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">Relate by Neo4j hackathon</p>
+        <h1 id="hero-title">Which test does<br class="hero-break"> this change break?</h1>
+        <p class="lead">CoRelate follows the relationships in your code to recommend an exact test and show the evidence behind it.</p>
+        <div class="actions">
+          <a class="button button-primary" href="#explore">Explore the graphs</a>
+          <a class="button button-secondary" href="https://github.com/ronaldtebrake/corelate#readme">Run the demo locally</a>
+        </div>
+      </div>
+
+      <div class="hero-proof" aria-label="Summary from the synthetic demo">
+        <p class="eyebrow">Synthetic demo</p>
+        <div class="proof-path">
+          <dl class="proof-node">
+            <dt>Changed source</dt>
+            <dd><code>authorization/access.js</code></dd>
+          </dl>
+          <p class="proof-edge">dependency path</p>
+          <dl class="proof-node proof-node-test">
+            <dt>Unchanged test</dt>
+            <dd><code>media/unchanged.test.js</code></dd>
+          </dl>
+        </div>
+        <p class="proof-result"><span>Base passes</span><span>Head fails</span></p>
+      </div>
+    </section>
+
+    <section class="container explorer" id="explore" aria-labelledby="explore-title">
+      <div class="section-intro">
+        <h2 id="explore-title">One change, three graph views</h2>
+        <p>Compare a declared dependency, the same plan with one edge removed, and Git history imported by Relate.</p>
+      </div>
+
+      <nav class="scenarios" aria-label="Graph views">
+        <a href="#plan" data-scenario="plan" aria-current="true">Dependency path</a>
+        <a href="#control" data-scenario="control">Edge removed</a>
+        <a href="#history" data-scenario="history">Git history</a>
+      </nav>
+
+      <div class="explorer-grid">
+        <div class="viewer">
+          <div class="viewer-header">
+            <span class="viewer-label"><span aria-hidden="true"></span> Relate visualization</span>
+            <a class="viewer-link" id="open-graph" href="graphs/relate-plan.html" target="_blank" rel="noopener">Open graph in new tab</a>
+          </div>
+          <iframe id="graph-view" src="graphs/relate-plan.html" title="Relate graph showing the declared dependency path" loading="lazy" referrerpolicy="no-referrer"></iframe>
+        </div>
+
+        <div class="findings" id="graph-findings" aria-live="polite">
+          <section class="finding" id="plan" aria-labelledby="plan-title" data-finding data-graph="graphs/relate-plan.html" data-frame-title="Relate graph showing the declared dependency path">
+            <p class="outcome outcome-run">Run</p>
+            <h3 id="plan-title">The dependency reaches the test</h3>
+            <p>The changed authorization file reaches the <code>media-behavior</code> task through the authorization and media components.</p>
+            <div class="file-result"><span>Selected test</span><code>media/unchanged.test.js</code></div>
+            <p>The shadow plan proposes omitting the separate export test.</p>
+            <noscript><a href="graphs/relate-plan.html">Open the dependency graph</a></noscript>
+          </section>
+
+          <section class="finding" id="control" aria-labelledby="control-title" data-finding data-graph="graphs/relate-control.html" data-frame-title="Relate control graph with the dependency edge removed">
+            <p class="outcome outcome-omit">Omitted failure</p>
+            <h3 id="control-title">Remove the edge and the plan misses it</h3>
+            <p>The Git trees stay fixed. Removing the dependency between media and authorization breaks the path to the test.</p>
+            <div class="file-result"><span>Failing test the control would omit</span><code>media/unchanged.test.js</code></div>
+            <p>The verifier catches the omission by rerunning the tests.</p>
+            <noscript><a href="graphs/relate-control.html">Open the control graph</a></noscript>
+          </section>
+
+          <section class="finding" id="history" aria-labelledby="history-title" data-finding data-graph="graphs/relate-history.html" data-frame-title="Relate graph showing the base commit and CO_CHANGED evidence">
+            <p class="outcome outcome-prioritize">Prioritize</p>
+            <h3 id="history-title">Base history points to the test</h3>
+            <p>Relate’s Git importer finds a base commit that touched both files. The <code>CO_CHANGED</code> relationship supplies a separate reason to prioritize the test.</p>
+            <div class="file-result"><span>Test surfaced by Git history</span><code>media/unchanged.test.js</code></div>
+            <p>Prioritization from co-change is advisory.</p>
+            <noscript><a href="graphs/relate-history.html">Open the Git-history graph</a></noscript>
+          </section>
+        </div>
+      </div>
+      <p class="viewer-tip">Select a node in the graph to inspect its full path and properties.</p>
+    </section>
+
+    <section class="container evidence" id="evidence" aria-labelledby="evidence-title">
+      <div class="section-intro">
+        <h2 id="evidence-title">The test runner verifies the result</h2>
+        <p>The verifier reruns both unchanged tests on the exact base and head Git trees.</p>
+      </div>
+
+      <div class="evidence-grid">
+        <figure class="source-diff">
+          <figcaption><code>authorization/access.js</code></figcaption>
+          <pre><code><span class="removed">− viewer.id === owner.id</span><span class="added">+ viewer.id !== owner.id</span></code></pre>
+        </figure>
+
+        <div class="test-results">
+          <table aria-label="Results from the exact base and head Git trees">
+            <thead>
+              <tr><th scope="col">Test file</th><th scope="col">Base</th><th scope="col">Head</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><code>media/unchanged.test.js</code></th>
+                <td><a class="passing" href="evidence/base-media.tap" aria-label="Media test passes on base, view test output">Pass</a></td>
+                <td><a class="failing" href="evidence/head-media.tap" aria-label="Media test fails on head, view test output">Fail</a></td>
+              </tr>
+              <tr>
+                <th scope="row"><code>export/unchanged.test.js</code></th>
+                <td><a class="passing" href="evidence/base-export.tap" aria-label="Export test passes on base, view test output">Pass</a></td>
+                <td><a class="passing" href="evidence/head-export.tap" aria-label="Export test passes on head, view test output">Pass</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>CoRelate · Built with Relate</span>
+      <nav aria-label="Project links">
+        <a href="https://relatedb.ai/">Relate</a>
+        <a href="https://github.com/ronaldtebrake/corelate">Source code</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
