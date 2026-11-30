@@ -19,3 +19,4 @@ jobs:
       - run: npm run demo
       - run: node src/cli.js check --snapshot .corelate/demo --expect .corelate/demo-expectations.json
       - run: node examples/verify-demo.js .corelate/demo
+      - run: node examples/inspect-hosted-proof.js

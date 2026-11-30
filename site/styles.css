@@ -183,10 +183,78 @@ h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font
 .proof-result span::before { content: ""; width: .38rem; height: .38rem; border-radius: 50%; background: currentColor; }
 .proof-scope { margin-top: .75rem; padding-top: .65rem; border-top: 1px solid #bdd6e4; font-size: .92rem; font-weight: 650; }
 
-.explorer, .evidence { border-top: 1px solid var(--line); padding-block: clamp(2.65rem, 5vw, 4.6rem); }
+.architecture-section, .explorer, .adoption, .evidence { border-top: 1px solid var(--line); padding-block: clamp(2.65rem, 5vw, 4.6rem); }
 .section-intro { display: grid; gap: .65rem; margin-bottom: 1.7rem; }
 .section-intro h2 { font-size: clamp(2rem, 4.05vw, 3.45rem); font-weight: 650; }
 .section-intro p { max-width: 45rem; color: var(--muted); font-size: 1.05rem; }
+
+.architecture {
+  --flow-gap: clamp(1.2rem, 2.7vw, 2.45rem);
+  --flow-wire: #86abbf;
+}
+
+.architecture-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.72fr) minmax(0, 1fr);
+  gap: var(--flow-gap);
+  align-items: stretch;
+}
+
+.architecture-side { display: grid; grid-template-rows: 1fr 1fr; min-width: 0; gap: .8rem; }
+.architecture-card, .adoption-path, .adoption-cycle li {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--white);
+}
+
+.architecture-card { position: relative; padding: clamp(.9rem, 2.1vw, 1.35rem); }
+.architecture-card::before, .architecture-card::after { position: absolute; top: 50%; width: var(--flow-gap); border-top: 1px solid var(--flow-wire); }
+.architecture-inputs .architecture-card::after { content: ""; left: 100%; }
+.architecture-outputs .architecture-card::before { content: ""; right: 100%; }
+.architecture-card h3 { font-size: 1.23rem; letter-spacing: -.035em; }
+.architecture-card p { margin-top: .5rem; color: var(--muted); }
+.architecture-card a { display: inline-block; margin-top: .45rem; font-size: .93rem; }
+
+.relate-core {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  gap: .82rem;
+  padding: clamp(1rem, 2.55vw, 1.7rem);
+  border-radius: .8rem;
+  color: #ebf6fc;
+  background: #12354d;
+}
+
+.relate-core-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.relate-core h3 { font-size: clamp(1.55rem, 2.55vw, 2.15rem); font-weight: 650; }
+.relate-core-header code { padding: .25rem .56rem; border: 1px solid #5b8faa; border-radius: .35rem; color: #d7eef8; }
+.relate-core p > code { color: #ace2f3; }
+.cypher-example { min-width: 0; overflow: hidden; border: 1px solid #4f758a; border-radius: .5rem; background: #0e2b3e; }
+.cypher-example span { display: block; padding: .52rem .65rem; border-bottom: 1px solid #416579; color: #b5d5e5; font-size: .88rem; }
+.cypher-example pre { margin: 0; padding: .72rem .65rem; overflow: auto; }
+.cypher-example code { font-size: .8rem; }
+.cypher-example b { color: #9ce1f2; }
+.architecture figcaption { margin-top: 1rem; color: var(--muted); }
+.architecture figcaption strong { color: var(--ink); font-weight: 650; }
+
+.adoption-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.adoption-path { position: relative; padding: clamp(1.05rem, 2.5vw, 1.65rem); }
+.adoption-path::after { position: absolute; top: 100%; left: 50%; height: 1.25rem; border-left: 1px solid #9bbcce; content: ""; }
+.adoption-path h3 { margin-block: .52rem .65rem; font-size: clamp(1.38rem, 2.25vw, 1.8rem); font-weight: 650; }
+.adoption-path > :last-child { max-width: 34rem; color: var(--muted); }
+.adoption-join { width: calc(50% + .5rem); margin: 1.25rem auto 1rem; padding-top: .68rem; border-top: 1px solid #9bbcce; color: var(--blue-dark); text-align: center; font-size: 1.05rem; letter-spacing: -.02em; }
+
+.adoption-cycle { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin: 0; padding: 0; list-style: none; }
+.adoption-cycle li { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: .56rem; padding: 1rem; }
+.adoption-cycle li:not(:last-child)::after { position: absolute; top: 50%; left: 100%; width: .8rem; border-top: 1px solid #9bbcce; content: ""; }
+.adoption-cycle h4 { margin: 0; font-size: 1.05rem; line-height: 1.2; }
+.adoption-cycle p { color: var(--muted); }
+.adoption-cycle span { display: block; margin-top: .23rem; padding-top: .53rem; border-top: 1px solid var(--line); color: var(--blue); font-size: .88rem; font-weight: 625; }
+.adoption-scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem 1.2rem; margin-top: 1.1rem; padding: 1rem; border-radius: .65rem; background: var(--blue-light); color: var(--muted); }
+.adoption-scope strong { color: var(--ink); }
+.adoption-links { margin-top: .9rem; }
 
 .proof-timeline {
   display: grid;
@@ -306,6 +374,11 @@ h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font
 
 @media (max-width: 52rem) {
   .hero { gap: 1.7rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .architecture-flow { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  .architecture-side { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
+  .architecture-card::before, .architecture-card::after { display: none; }
+  .adoption-cycle { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adoption-cycle li:nth-child(2)::after { display: none; }
   .proof-timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .explorer-grid { grid-template-columns: minmax(0, 1fr); }
   .findings { grid-row: 1; }
@@ -322,6 +395,21 @@ h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font
   .header-inner .wordmark { font-size: 1.07rem; }
   .header-inner nav a, .footer-inner nav a, .footer-inner { font-size: .87rem; }
   .hosted-table td, .hosted-table th { padding-inline: .5rem; font-size: .88rem; }
+}
+
+@media (max-width: 32rem) {
+  .architecture-side, .adoption-paths, .adoption-scope { grid-template-columns: minmax(0, 1fr); }
+  .adoption-path:first-child::after { display: none; }
+  .adoption-join { width: 100%; }
+  .adoption-cycle { grid-template-columns: minmax(0, 1fr); }
+  .adoption-cycle li:not(:last-child)::after {
+    display: block;
+    inset: 100% auto auto 1rem;
+    width: auto;
+    height: .8rem;
+    border-top: 0;
+    border-left: 1px solid #9bbcce;
+  }
 }
 
 @media (max-width: 22rem) {

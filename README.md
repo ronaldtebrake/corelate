@@ -1,119 +1,89 @@
 # CoRelate
 
-**See why an unchanged test should run.** CoRelate uses Relate to turn a Git diff into a reviewable CI test plan with exact test files and the relationships that connect them to the change.
+**See why an unchanged test should run.** A pull request can break a test without changing its file. CoRelate reads the Git diff and uses Relate to show the evidence connecting a changed file to an exact test and its CI job. It produces an advisory plan while full CI runs independently.
 
-[Follow the hosted PR proof](https://ronaldtebrake.github.io/corelate/#hosted-proof) · [Reproduce the demo locally](#run-the-demo) · [Try it in your CI](docs/shadow-starter.md)
+[How it works](#how-it-works) · [Hosted proof](#hosted-proof) · [SDLC](#sdlc) · [Explore the graph](https://ronaldtebrake.github.io/corelate/#hosted-proof)
 
-## One PR, from merge to test failure
+## Inspect the hosted proof locally
 
-[Synthetic PR #1](https://github.com/ronaldtebrake/corelate/pull/1) changes `examples/post-merge-fixture/access.mjs` and leaves both tests unchanged. Relate prioritized `examples/post-merge-fixture/media.case.mjs`. The trusted base gave it two reasons. Relate’s Git importer found a prior commit that touched both files, and Cypher joined coverage on the exact base to the changed source, the test file, and its job. Full CI then confirmed that media passed at base and failed on GitHub’s tested merge tree. The export test passed on both trees. [Official Relate graph](https://ronaldtebrake.github.io/corelate/graphs/hosted-proof.html) · [Verified receipt](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.json) · [GitHub Actions run](https://github.com/ronaldtebrake/corelate/actions/runs/46427941743)
+Use Node.js 22 or newer, npm, and Git. The pinned Relate SDK requires glibc 2.39 or newer on Linux x64. Ubuntu 24.04 meets that requirement.
 
-The Pages graph is rendered with `relate.viz` from the original hosted `.rl` snapshot. Download that store and the Cypher used to render it to inspect the same relationships locally. [Relate store](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.rl) · [Cypher](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.cypher)
+```sh
+git clone https://github.com/ronaldtebrake/corelate.git
+cd corelate
+npm ci
+node examples/inspect-hosted-proof.js
+```
 
-## Local walkthrough with the edge-removal control
+The inspector verifies the original CI store against the checked-in receipt, then opens it read-only with the Relate JavaScript SDK. It prints the exact PR base and CI merge tree, the selected test and job, the prior co-change commit, the observed base coverage, and the independent CI outcomes. The unpacked graph is saved to a new `.corelate/hosted-proof-*/graph.rl` path, printed by the command. [Checked-in receipt](examples/hosted-proof/receipt.json)
 
-The fixture changes only `authorization/access.js`. Both test files stay identical across the two Git trees.
+## How it works
 
-| Exact test | Base | PR tree | Shadow plan |
+1. **Collect evidence at the base.** The synthetic fixture records per-test Node V8 coverage in a normalized receipt. Relate’s first-party `git-to-graph` importer adds `CO_CHANGED` file relationships and `TOUCHED` edges from the supporting commits. The hosted PR uses a verified artifact from its exact base and execution variant. [Base evidence workflow](.github/workflows/base-evidence.yml)
+2. **Query the change in Relate.** CoRelate binds the runner’s test paths to CI jobs and uses the embedded `@relate/relate` JavaScript SDK to join changed files, observed base coverage, exact test files, and their jobs with parameterized Cypher. The file-level match retains the source lines observed at base. The CLI saves each graph in a single Relate `.rl` file so reviewers can reopen the same snapshot locally or in another runner. [Graph queries](src/trial-worker.js)
+3. **Review and verify.** The plan gives reasons to prioritize tests and records where evidence is missing. Relate’s official `relate.viz` renders the public proof directly from the original CI store. A separate CI job ran both synthetic tests at base and at the exact tested merge tree to check the recommendation. [Official graph renderer](examples/render-hosted-proof.py)
+
+## Hosted proof
+
+[Synthetic PR #1](https://github.com/ronaldtebrake/corelate/pull/1) changes only `examples/post-merge-fixture/access.mjs`. Both test files are unchanged. The plan prioritizes `examples/post-merge-fixture/media.case.mjs` for the `media` job. The test exercised lines 1–3 of the changed file at base, and prior commit `b4fcec8` touched both files. The export case had no matching evidence in this fixture. [Supporting commit](https://github.com/ronaldtebrake/corelate/commit/b4fcec821a8fe202777c9c03be2052d986cedbc3)
+
+| Test in `examples/post-merge-fixture/` | Shadow recommendation | Independent CI at base | Independent CI at merge tree |
 | --- | --- | --- | --- |
-| `media/unchanged.test.js` | [Pass](https://ronaldtebrake.github.io/corelate/evidence/base-media.tap.txt) | [Fail](https://ronaldtebrake.github.io/corelate/evidence/head-media.tap.txt) | Run |
-| `export/unchanged.test.js` | Pass | Pass | Propose omitting |
+| `media.case.mjs` | Prioritize | Pass | Fail |
+| `export.case.mjs` | Propose omitting | Pass | Pass |
 
-Relate finds both branches under the `media` component. One reaches the changed authorization file through a reviewed dependency. The other reaches the exact test file. The task runs `node --test media/unchanged.test.js`. [Review the dependency declaration](examples/demo.js#L14-L24) · [Inspect the verified query result](https://ronaldtebrake.github.io/corelate/evidence/selection.json)
+[Inspect the official Relate graph](https://ronaldtebrake.github.io/corelate/graphs/hosted-proof.html) · [Download the Relate store](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.rl) · [Download the Cypher](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.cypher) · [Read the receipt](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.json) · [Open the GitHub Actions run](https://github.com/ronaldtebrake/corelate/actions/runs/46427941743)
 
-Remove the media-to-authorization edge and the query returns zero rows while the same test still fails. Relate’s first-party Git importer independently surfaces it through a prior commit that changed both files.
+## SDLC
 
-## How it uses Relate
+Start with the [copyable GitHub Actions starter and policy](docs/shadow-starter.md). In an existing repository, map one test lane and expand from there. In a new repository, declare test and component inputs as you add them. The starter compares the target parent with GitHub’s exact CI merge tree, reads policy from the trusted parent, and attaches `plan.json` and `report.html` beside the normal CI checks. [Explore both adoption paths](https://ronaldtebrake.github.io/corelate/#sdlc)
 
-The embedded `@relate/relate` JavaScript SDK queries the relationships among changed files, reviewed component dependencies, and executable test tasks. In the demo, the `media-behavior` task reaches the changed file through the `media` and `authorization` components.
-
-Each plan persists its graph in a single `graph.rl` file. A single file makes the graph portable and lets a reviewer reopen the exact analysis snapshot after the planner exits. The snapshot also contains `report.html`, an offline graph inspector, and `graph.json`, the exported facts and relationships.
+After a merge, the [base evidence workflow](docs/base-refresh.md) can package fresh history and observations for the actual trusted base. Later PRs reuse that bundle only when the exact base and execution variant match. Missing observations leave impact unknown and full CI remains required. The guide also covers artifact transport for Buildkite.
 
 ## Run the demo
 
-Use Node.js 22 or newer, npm, and Git. On Linux x64, the pinned Relate JavaScript SDK requires glibc 2.39 or newer. Ubuntu 24.04 meets that requirement.
+<details>
+<summary>Optional local demo with the edge-removal control</summary>
 
-The `npm test` suite also uses `zip` and `unzip` for its synthetic Playwright trace fixture.
-
-The demo creates a disposable synthetic repository, makes an authorization change, and runs two unchanged Node tests at both revisions. You can run it without CableCar access, API keys, or a database server.
+The demo creates a disposable Git repository and runs two unchanged tests against two trees. With a reviewed dependency edge, the planner retains the failing media test. Remove that edge and the Relate query returns zero rows on the same change. The independent verifier flags the control plan for proposing to omit the failing test.
 
 ```sh
-npm ci
 demo_dir=$(mktemp -d)
 npm run demo -- "$demo_dir/plan"
-node src/cli.js check --snapshot "$demo_dir/plan" --expect "$demo_dir/demo-expectations.json"
-node src/cli.js explain --snapshot "$demo_dir/plan" --task media-behavior
 node examples/verify-demo.js "$demo_dir/plan"
 ```
 
-Open `$demo_dir/plan/report.html` for the dependency path. The demo runs both jobs on both Git trees to check the recommendations. It prints the location of the original TAP logs and exact-tree test results.
+Open `$demo_dir/plan/report.html` for the graph. The output also includes `plan.json` and `graph.rl`. The sibling directory `plan-without-authorization-edge` contains the control. Original TAP logs and exact-tree results are in `plan-evidence/`.
 
-The demo also generates `plan-without-authorization-edge`, a deliberate control with one dependency removed. Both plans use the same Git trees. The control would omit the failing media test, and the validator flags that omission. The verifier reopens both Relate stores read-only, checks the graph difference and snapshot hashes, and reruns both tests at both revisions from the Git bundle under `plan-evidence`.
+</details>
 
-The Relate SDK query below returns one row containing the exact test file. The verifier runs it against the control store as well and checks that it returns zero rows.
+<details>
+<summary>Optional local history and graph rendering</summary>
 
-```sh
-node --input-type=module - "$demo_dir/plan/graph.rl" <<'JS'
-import { Database } from '@relate/relate';
-const conn = Database.open(process.argv[2], { readOnly: true }).connect();
-const { rows } = conn.query(`
-  MATCH (task:Fact {kind:'task', name:'media-behavior', revision:'head'})
-        -[:DEPENDS_ON]->(media:Fact {kind:'component', name:'media', revision:'head'})
-        -[:DEPENDS_ON]->(test:Fact {kind:'file', name:'media/unchanged.test.js', revision:'head'})
-  MATCH (media)-[reason:DEPENDS_ON]->(authorization:Fact {kind:'component', name:'authorization', revision:'head'})
-        -[:DEPENDS_ON]->(source:Fact {kind:'file', name:'authorization/access.js', revision:'head'})
-  RETURN task.name AS task, test.name AS testFile, source.name AS changedFile,
-         reason.evidence AS provenance
-`);
-console.table(rows);
-JS
-```
-
-### See what native Git history finds
-
-With the [Relate CLI](https://relatedb.ai/docs/get-started/install/) installed, run the optional comparison on the same demo fixture. The Linux x64 build of `git-to-graph` 0.14.0 requires an x86-64-v3 CPU, including AVX2. On an ARM host, use the native arm64 build for this demo.
+After running the local demo above, use the same `demo_dir` to rerun its native history comparison. Install Relate CLI 1.4.0 and its `git-to-graph` 0.14.0 extension. The Linux x64 extension requires x86-64-v3, including AVX2. [Relate CLI installation](https://relatedb.ai/docs/get-started/agent-quickstart/#install-a-pinned-relate)
 
 ```sh
 relate extension install git-to-graph --version 0.14.0
 node examples/demo-history.js "$demo_dir/plan"
 ```
 
-Relate’s `git-to-graph` imports the fixture’s base history. The trial queries a `CO_CHANGED` relationship from the changed authorization file to the unchanged media test, backed by the exact commit that touched both. It recommends the media job without a configured component dependency. Co-change is an advisory signal and the fixture demonstrates one deliberately constructed example. The command prints the supporting commit, Cypher query, and path to its persistent `trial.rl` store. Inspect the individual decisions in `$demo_dir/plan-native-history/trial/report.html`.
+The history trial writes `$demo_dir/plan-native-history/trial/trial.rl` and `report.html`.
 
-### Open the demo in Relate’s official visualization
-
-The JavaScript demo produces the stores. The optional [Relate visualization API](https://relatedb.ai/docs/reference/api/python/#relateviz) reads them and writes standalone HTML:
+To render the hosted proof offline, use Python with Relate’s official visualization API and `neo4j-viz`.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install 'relate-db==1.4.0' 'neo4j-viz==1.14.0'
-.venv/bin/python examples/render-demo-graph.py \
-  "$demo_dir/plan/graph.rl" "$demo_dir/relate-plan.html"
-.venv/bin/python examples/render-demo-graph.py \
-  "$demo_dir/plan-without-authorization-edge/graph.rl" "$demo_dir/relate-control.html"
-# After running the optional native Git history demo above:
-.venv/bin/python examples/render-demo-graph.py --history \
-  "$demo_dir/plan-native-history/trial/trial.rl" "$demo_dir/relate-history.html"
+render_dir=$(mktemp -d)
+.venv/bin/python examples/render-hosted-proof.py examples/hosted-proof "$render_dir"
 ```
 
-Open the generated HTML in a browser. The plan shows `media-behavior` reaching `authorization/access.js` through the `media` and `authorization` components. The control removes the link between those components. The history view shows `CO_CHANGED`, the supporting base commit, and the path to `media/unchanged.test.js` and its job.
+Open `$render_dir/graphs/hosted-proof.html`. The original store, Cypher, and receipt are under `$render_dir/evidence/`.
 
-## Apply the planner to your repository
-
-Start with the [copyable GitHub Actions workflow and reviewed policy](docs/shadow-starter.md). Bind one existing test job to its inputs and run CoRelate in shadow mode alongside full CI. Only mark an inventory or task complete when its scope has been reviewed. Group together tasks that share a CI job. Unknown changed inputs and incomplete boundaries retain work. Keep build setup, toolchains, fixtures, workflow files and lockfiles in the input boundaries that use them.
-
-```sh
-node src/cli.js plan --repo /path/to/checkout --base BASE_SHA --head HEAD_SHA \
-  --config /path/to/policy.json --output .corelate/my-plan
-node src/cli.js verify --snapshot .corelate/my-plan
-```
-
-The output directory must be new. Use `plan.json` for machine-readable decisions and `report.html` to inspect their graph paths. The plan records both Git trees. CI still runs its full matrix while the team validates recommendations. The synthetic fixture demonstrates exact-tree verification, and each production repository needs its own evidence before any jobs are skipped.
-
-The [post-merge evidence workflow](docs/base-refresh.md) publishes Relate history and synthetic runtime traces on a trusted push and loads them for PRs with the exact same comparison base.
+</details>
 
 ## Project tools
 
-CoRelate uses Node.js, Git and the embedded Relate JavaScript SDK. The optional history feature uses the first-party Relate Git importer. The optional official graph export uses Relate’s visualization API with `neo4j-viz`. OpenAI Codex assisted planning, implementation, testing and documentation. The runnable demo requires no API keys or hosted services.
+The planner uses Node.js, Git, and Relate’s embedded JavaScript SDK. The hosted proof uses GitHub Actions, Node’s test runner and V8 coverage, and Relate’s first-party Git importer. GitHub Pages serves the evidence generated with Relate’s official Python visualization API and `neo4j-viz`. OpenAI Codex assisted planning, implementation, testing, and documentation. Planning and proof inspection run locally without a model call or API key.
 
-Run `npm test` to check the project. The GitHub Actions test workflow also runs the synthetic demo and its independent verifier on Node.js 22.
+Run `npm test` to verify the project. The suite uses `zip` and `unzip` for its synthetic Playwright trace fixture.

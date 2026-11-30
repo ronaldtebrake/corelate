@@ -20,7 +20,9 @@
     "src/*.js",
     "src/cablecar/",
     "examples/*.js",
+    "examples/hosted-proof/",
     "examples/render-demo-graph.py",
+    "examples/render-hosted-proof.py",
     "README.md",
     "assets/readme-banner.svg"
   ]

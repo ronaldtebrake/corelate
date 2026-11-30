@@ -11,26 +11,6 @@ from neo4j_viz import Direction, Layout
 from relate.viz import render_html, to_visualization_graph
 
 
-RUNTIME = """MATCH runtime = (:ChangedSource {path:$changed})
-  -[:MATCHED_COVERAGE]->(:ObservedCoverage {file:$changed})
-  -[:OBSERVED_IN]->(observed:RuntimeTest {file:$test})
-  -[:SOURCE_INPUT]->(spec:CodeFile {path:$test})
-MATCH atBase = (observed)-[:RAN_AT]->(:TraceRevision {revision:$base})"""
-
-HISTORY = """MATCH history = (gitSource:File {repo_path:$changed})
-  -[:CO_CHANGED]-(gitTest:File {repo_path:$test})
-  <-[:HISTORY_OF]-(spec:CodeFile {path:$test})
-MATCH touchesSource = (commit:Commit {sha:$prior})-[:TOUCHED]->(gitSource)
-MATCH touchesTest = (commit)-[:TOUCHED]->(gitTest)"""
-
-JOB = "MATCH job = (spec)<-[:HAS_INPUT]-(:TrialJob {id:'media'})"
-
-VIEWS = {
-    "proof": (RUNTIME + "\n" + HISTORY, "runtime, atBase, history, touchesSource, touchesTest, job"),
-    "runtime": (RUNTIME, "runtime, atBase, job"),
-    "history": (HISTORY, "history, touchesSource, touchesTest, job"),
-}
-
 APPEARANCE = {
     "ChangedSource": ("PR change", "Base coverage"),
     "ObservedCoverage": ("Lines 1–3", "Base coverage"),
@@ -54,8 +34,8 @@ EDGE_COLORS = {
 }
 
 
-def render_view(database, query, params, output):
-    graph = to_visualization_graph(database.execute(query, params))
+def render_view(paths, params, output):
+    graph = to_visualization_graph([paths])
     for node in graph.nodes:
         label = node.properties["labels"][0]
         caption, strand = APPEARANCE[label]
@@ -87,6 +67,7 @@ def main():
 
     receipt_bytes = (args.capture / "receipt.json").read_bytes()
     receipt = json.loads(receipt_bytes)
+    query = (args.capture / "proof.cypher").read_text(encoding="utf-8")
     recommendation = receipt["recommendation"]
     params = {
         "changed": receipt["source"]["path"],
@@ -107,12 +88,15 @@ def main():
     (evidence / "hosted-proof.json").write_bytes(receipt_bytes)
 
     with relate.connect(str(store_path), read_only=True) as database:
-        for name, (matches, returns) in VIEWS.items():
-            query = f"{matches}\n{JOB}\nRETURN {returns}"
-            render_view(database, query, params, graphs / f"hosted-{name}.html")
-            if name == "proof":
-                comments = [f"// ${key} = {json.dumps(value)}" for key, value in params.items()]
-                (evidence / "hosted-proof.cypher").write_text("\n".join(comments) + "\n\n" + query + "\n", encoding="utf-8")
+        paths = database.execute(query, params).single()
+        render_view(paths, params, graphs / "hosted-proof.html")
+        for name, keys in {
+            "runtime": ("runtime", "atBase", "job"),
+            "history": ("history", "touchesSource", "touchesTest", "job"),
+        }.items():
+            render_view({key: paths[key] for key in keys}, params, graphs / f"hosted-{name}.html")
+    comments = [f"// ${key} = {json.dumps(value)}" for key, value in params.items()]
+    (evidence / "hosted-proof.cypher").write_text("\n".join(comments) + "\n\n" + query, encoding="utf-8")
 
 
 if __name__ == "__main__":

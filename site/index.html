@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Follow a synthetic GitHub pull request from an exact base snapshot through Relate’s graph to the independently observed failing test.">
+  <meta name="description" content="See how CoRelate uses an embedded Relate graph to explain which tests a pull request should prioritize, then verify the recommendation in CI.">
   <meta name="theme-color" content="#f8fbfd">
   <title>CoRelate · From a change to a test</title>
   <link rel="stylesheet" href="styles.css">
@@ -18,9 +18,9 @@
         CoRelate
       </a>
       <nav aria-label="Site">
+        <a href="#how-it-works">How it works</a>
         <a href="#hosted-proof">Hosted PR proof</a>
-        <a href="#explore">Local graph demo</a>
-        <a href="https://github.com/ronaldtebrake/corelate">GitHub</a>
+        <a href="#sdlc">Adopt in CI</a>
       </nav>
     </div>
   </header>
@@ -29,11 +29,11 @@
     <section class="container hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow">Relate by Neo4j hackathon</p>
-        <h1 id="hero-title">Which test should this PR run?</h1>
-        <p class="lead">CoRelate queries Git history and base coverage in Relate to prioritize an unchanged test. A separate CI job verifies what fails.</p>
+        <h1 id="hero-title">Find the tests a change can affect.</h1>
+        <p class="lead">A one-line change can break a test whose file never changed. CoRelate uses Relate to show which tests to prioritize and why, while full CI checks the result.</p>
         <div class="actions">
-          <a class="button button-primary" href="#hosted-proof">Explore the hosted proof</a>
-          <a class="button button-secondary" href="https://github.com/ronaldtebrake/corelate/pull/1">Open pull request #1</a>
+          <a class="button button-primary" href="#how-it-works">See how Relate powers it</a>
+          <a class="button button-secondary" href="#hosted-proof">Inspect the hosted proof</a>
         </div>
       </div>
 
@@ -55,10 +55,61 @@
       </div>
     </section>
 
+    <section class="container architecture-section" id="how-it-works" aria-labelledby="architecture-title">
+      <div class="section-intro">
+        <h2 id="architecture-title">Relate connects the evidence</h2>
+        <p>CoRelate pins the revisions and records which files changed. The embedded graph joins that diff to evidence from Git and CI in a single <code>.rl</code> file.</p>
+      </div>
+
+      <figure class="architecture" aria-label="How evidence flows through the embedded Relate graph">
+        <div class="architecture-flow">
+          <div class="architecture-side architecture-inputs">
+            <article class="architecture-card">
+              <h3>Exact Git diff</h3>
+              <p>CoRelate compares the tested CI merge tree with its first parent to pin each changed file.</p>
+            </article>
+            <article class="architecture-card">
+              <h3>Base coverage</h3>
+              <p>On the trusted base, test runners can emit per-test coverage. The hosted proof uses native V8 coverage from Node’s test runner.</p>
+            </article>
+          </div>
+
+          <div class="relate-core">
+            <div class="relate-core-header">
+              <h3>Embedded Relate</h3>
+              <code title="Single-file Relate database">.rl store</code>
+            </div>
+            <p><code>git-to-graph</code> imports commit-to-file <code>TOUCHED</code> and file-to-file <code>CO_CHANGED</code> relationships from the base history.</p>
+            <p>The JavaScript SDK runs Cypher to join changed files, tests, jobs, coverage runs and commits.</p>
+            <div class="cypher-example" aria-label="Example Cypher coverage query">
+              <span>Cypher · coverage match</span>
+              <pre><code><b>MATCH</b> (change:ChangedSource)
+  -[:MATCHED_COVERAGE]-&gt;(coverage)
+  -[:OBSERVED_IN]-&gt;(test:RuntimeTest)
+<b>RETURN</b> change.path, test.file</code></pre>
+            </div>
+          </div>
+
+          <div class="architecture-side architecture-outputs">
+            <article class="architecture-card">
+              <h3>Advisory test plan</h3>
+              <p>CoRelate exports exact test paths, job recommendations and the evidence behind them.</p>
+            </article>
+            <article class="architecture-card">
+              <h3>Official graph view</h3>
+              <p><code>relate.viz</code> renders query results from the original hosted <code>.rl</code> store.</p>
+              <a href="#hosted-graph">Open the hosted graph</a>
+            </article>
+          </div>
+        </div>
+        <figcaption><strong>Independent CI checks the plan.</strong> A separate job runs the full fixture and records what passed or failed on those same trees.</figcaption>
+      </figure>
+    </section>
+
     <section class="container explorer hosted-proof" id="hosted-proof" aria-labelledby="hosted-title" data-graph-explorer>
       <div class="section-intro">
         <h2 id="hosted-title">Follow the proof on GitHub Actions</h2>
-        <p>The shadow plan reused evidence from the exact base of the tested merge. A separate CI job then ran both tests to check the recommendation.</p>
+        <p>On synthetic <a href="https://github.com/ronaldtebrake/corelate/pull/1">PR #1</a>, the shadow plan reused evidence from the exact base of the tested merge. A separate CI job then ran both tests.</p>
       </div>
 
       <ol class="proof-timeline" aria-label="Hosted proof sequence">
@@ -105,7 +156,7 @@
             <h3 id="hosted-combined-title">Two paths reach the same test</h3>
             <ul class="reason-steps">
               <li><code>CO_CHANGED</code> links the two files through a prior commit.</li>
-                <li><code>MATCHED_COVERAGE</code> joins the changed file to the media test’s base coverage. The test executed lines 1–3.</li>
+              <li><code>MATCHED_COVERAGE</code> joins the changed file to the media test’s base coverage. The test executed lines 1–3.</li>
             </ul>
             <div class="file-result"><span>Exact unchanged test</span><code>examples/post-merge-fixture/<wbr>media.case.mjs:5</code></div>
             <p>Cypher joins both branches to the test’s <code>media</code> job in the same persisted Relate store.</p>
@@ -163,6 +214,59 @@
         </div>
         <p class="hosted-audit"><a href="https://github.com/ronaldtebrake/corelate/actions/runs/46428569676">Open the audit workflow run</a></p>
       </div>
+    </section>
+
+    <section class="container adoption" id="sdlc" aria-labelledby="adoption-title">
+      <div class="section-intro">
+        <h2 id="adoption-title">Bring CoRelate into your CI</h2>
+        <p>Where you start depends on what your repo already runs. Both paths use trusted CI evidence and an advisory plan checked against full CI.</p>
+      </div>
+
+      <div class="adoption-paths" aria-label="Setup paths for existing and new repositories">
+        <article class="adoption-path">
+          <p class="eyebrow">Brownfield</p>
+          <h3>Start with one existing suite</h3>
+          <p>Map a small set of runnable tests to their current CI jobs. Collect evidence from the runners you already use, then review ownership and coverage gaps.</p>
+        </article>
+        <article class="adoption-path">
+          <p class="eyebrow">Greenfield</p>
+          <h3>Declare the first test jobs</h3>
+          <p>Record test commands, their inputs and CI job bindings as you add them. Enable per-test coverage early and record the runner environment.</p>
+        </article>
+      </div>
+
+      <h3 class="adoption-join">Shared CI lifecycle</h3>
+      <ol class="adoption-cycle">
+        <li>
+          <h4>Set up a baseline</h4>
+          <p>Pick the test scope and run full CI to establish what executes.</p>
+          <span>Test inventory</span>
+        </li>
+        <li>
+          <h4>Refresh on trusted merges</h4>
+          <p>Record history and coverage against the resulting commit and tree. Publish a bundle for that runner environment.</p>
+          <span>Exact-base bundle</span>
+        </li>
+        <li>
+          <h4>Plan the next PR</h4>
+          <p>Find the tested CI merge’s first parent. Verify its exact bundle and surface any missing evidence.</p>
+          <span>Advisory test plan</span>
+        </li>
+        <li>
+          <h4>Check against full CI</h4>
+          <p>Compare the plan with actual results. Use any missed failures to review the recorded evidence.</p>
+          <span>Observed results</span>
+        </li>
+      </ol>
+
+      <div class="adoption-scope">
+        <p><strong>Working now.</strong> The copyable starter adds a shadow plan to existing CI. The hosted proof shows how to refresh and reuse exact-base Git history and coverage.</p>
+        <p><strong>Adoption guidance.</strong> The two paths describe how to connect your own tests and environment. Keep full CI running as you measure the recommendations.</p>
+      </div>
+      <p class="proof-links adoption-links">
+        <a href="https://github.com/ronaldtebrake/corelate/blob/main/docs/shadow-starter.md">Copy the shadow-mode starter</a>
+        <a href="https://github.com/ronaldtebrake/corelate/blob/main/docs/base-refresh.md">Read the base refresh guide</a>
+      </p>
     </section>
 
     <section class="container explorer" id="explore" aria-labelledby="explore-title" data-graph-explorer>
