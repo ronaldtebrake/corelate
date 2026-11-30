@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
       pages: read
@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          asset=relate-darwin-arm64
+          asset=relate-linux-arm64
           release="https://github.com/relatedb/relate/releases/download/v$RELATE_VERSION"
           for file in "$asset" SHA256SUMS SHA256SUMS.sig; do
             curl --fail --silent --show-error --location --retry 2 "$release/$file" -o "$file"
@@ -52,7 +52,7 @@ jobs:
           echo 'relate-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHgv/GHY5mtv/HopH/J/T7KrTT7eOVFEG2ueT4iRKwbK relate-release' > allowed_signers
           ssh-keygen -Y verify -f allowed_signers -I relate-release -n relate-release -s SHA256SUMS.sig < SHA256SUMS
           test "$(head -n 1 SHA256SUMS)" = "# relate-release-version: v$RELATE_VERSION"
-          grep "  $asset$" SHA256SUMS | shasum -a 256 -c -
+          grep "  $asset$" SHA256SUMS | sha256sum -c -
           chmod +x "$asset"
           "./$asset" extension install git-to-graph --version 0.14.0
       - name: Verify and render the synthetic fixture
@@ -65,7 +65,7 @@ jobs:
           output="$RUNNER_TEMP/corelate-pages"
           npm run demo -- "$demo/plan"
           node examples/verify-demo.js "$demo/plan"
-          node examples/demo-history.js "$demo/plan" "$RUNNER_TEMP/relate-darwin-arm64"
+          node examples/demo-history.js "$demo/plan" "$RUNNER_TEMP/relate-linux-arm64"
           mkdir -p "$output/graphs" "$output/evidence"
           cp -R site/. "$output/"
           python examples/render-demo-graph.py "$demo/plan/graph.rl" "$output/graphs/relate-plan.html"
