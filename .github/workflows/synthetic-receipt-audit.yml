@@ -1,0 +1,51 @@
+name: Verify hosted synthetic receipts
+on:
+  push:
+    branches: [codex/exact-base-receipt-audit]
+permissions:
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '46427791179'
+          artifact-ids: '15381652959'
+          merge-multiple: true
+          path: base
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '46427941743'
+          artifact-ids: '15384185169,15384665055'
+          merge-multiple: true
+          path: proof
+      - name: Match the hosted bundle, recommendation, and independent test results
+        env:
+          BASE: fe4d282817d0e9c1923f4514b892f3a8a7051402
+          HEAD: 76cc5655f956dacb8fb4cda07af0a90efeb48716
+          MEDIA: examples/post-merge-fixture/media.case.mjs
+          SOURCE: examples/post-merge-fixture/access.mjs
+        run: |
+          jq -ne --arg b "$BASE" --arg h "$HEAD" --arg test "$MEDIA" --arg source "$SOURCE" \
+            --slurpfile m base/manifest.json --slurpfile g base/history/receipt.json \
+            --slurpfile t base/traces/receipt.json --slurpfile s proof/receipt.json \
+            --slurpfile p proof/transport.json --slurpfile o proof/observation.json '
+            $m[0].base.commit == $b and $g[0].commit == $b and $t[0].revision == $b and
+            $s[0].base == $m[0].base and $s[0].head.commit == $h and
+            $o[0].base == $s[0].base and $o[0].head == $s[0].head and
+            $p[0].producer_run_id == "46427791179" and $p[0].artifact_id == "15381652959" and
+            $s[0].evidence_status == "hit" and $s[0].history.commit == $b and
+            $s[0].history.sha256 == $m[0].files["history/history.rl"] and
+            $s[0].traces.status == "loaded" and $s[0].traces.revision == $b and
+            any($s[0].decisions[]; .id == "media" and .decision == "prioritize" and .history_matches > 0 and .runtime_matches > 0 and .inputs == [$test]) and
+            any($s[0].base_runtime_matches[]; .file == $test and any(.evidence[]; .coverage.file == $source)) and
+            any($s[0].decisions[]; .id == "export" and .decision == "propose_omit") and
+            $s[0].full_ci_required == true and $s[0].selection_authority == false and
+            $o[0].base_tests.media.file == $test and $o[0].head_tests.media.file == $test and
+            $o[0].base_tests.media.status == "passed" and $o[0].head_tests.media.status == "failed" and
+            $o[0].base_tests.export.status == "passed" and $o[0].head_tests.export.status == "passed"'
+          printf '::notice title=Verified exact-base Relate evidence::Base %s supplied both Git history and coverage. %s was prioritized and independently failed on the tested merge tree. Export passed at both revisions and was proposed for omission.\n' "$BASE" "$MEDIA"
