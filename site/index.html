@@ -30,7 +30,7 @@
       <div class="hero-copy">
         <p class="eyebrow">Relate by Neo4j hackathon</p>
         <h1 id="hero-title">Which test should this PR run?</h1>
-        <p class="lead">CoRelate follows native Git history and coverage in Relate to identify the unchanged test that fails on this synthetic pull request.</p>
+        <p class="lead">CoRelate queries Git history and base coverage in Relate to prioritize an unchanged test. A separate CI job verifies what fails.</p>
         <div class="actions">
           <a class="button button-primary" href="#hosted-proof">Explore the hosted proof</a>
           <a class="button button-secondary" href="https://github.com/ronaldtebrake/corelate/pull/1">Open pull request #1</a>
@@ -105,7 +105,7 @@
             <h3 id="hosted-combined-title">Two paths reach the same test</h3>
             <ul class="reason-steps">
               <li><code>CO_CHANGED</code> links the two files through a prior commit.</li>
-              <li><code>MATCHED_COVERAGE</code> links the changed file to lines 1–3 recorded while the test ran on the base.</li>
+                <li><code>MATCHED_COVERAGE</code> joins the changed file to the media test’s base coverage. The test executed lines 1–3.</li>
             </ul>
             <div class="file-result"><span>Exact unchanged test</span><code>examples/post-merge-fixture/<wbr>media.case.mjs:5</code></div>
             <p>Cypher joins both branches to the test’s <code>media</code> job in the same persisted Relate store.</p>
@@ -265,7 +265,7 @@
       <span>CoRelate · Built with Relate</span>
       <nav aria-label="Project links">
         <a href="https://relatedb.ai/">Relate</a>
-        <a href="https://github.com/ronaldtebrake/corelate">Source code</a>
+        <a href="https://github.com/ronaldtebrake/corelate/blob/main/docs/shadow-starter.md">Try it in your CI</a>
       </nav>
     </div>
   </footer>
