@@ -8,3 +8,5 @@ node --test examples/post-merge-fixture/export.case.mjs
 ```
 
 The proof changes the authorization comparison in `access.mjs` from `===` to `!==` after a synthetic merge. Both cases pass on the merge commit. The unchanged media case fails after the comparison flips, and the export case continues to pass.
+
+The post-merge proof uses a documentation-only integration change.
