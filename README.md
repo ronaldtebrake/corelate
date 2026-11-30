@@ -104,7 +104,7 @@ node src/cli.js verify --snapshot .corelate/my-plan
 
 The output directory must be new. Use `plan.json` for machine-readable decisions and `report.html` to inspect their graph paths. The plan records both Git trees. CI still runs its full matrix while the team validates recommendations. The synthetic fixture demonstrates exact-tree verification, and each production repository needs its own evidence before any jobs are skipped.
 
-See the [proposed post-merge workflow](docs/base-refresh.md) for publishing a base evidence bundle and reusing it across PRs that share an exact base.
+The [post-merge evidence workflow](docs/base-refresh.md) publishes Relate history and synthetic runtime traces on a trusted push and loads them for PRs with the exact same comparison base.
 
 ## Project tools
 

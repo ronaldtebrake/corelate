@@ -15,7 +15,9 @@ function httpPath(value) {
 
 export function readBaseTraces(repo, base, head, receiptFile) {
   const receipt = readJSON(receiptFile);
-  if (receipt?.version !== 1 || receipt.revision !== base.commit || base.commit === head.commit) {
+  // Bundle validation has no PR head. A trial always supplies its actual head.
+  const baseOnly = head === null;
+  if (receipt?.version !== 1 || receipt.revision !== base.commit || (!baseOnly && base.commit === head.commit)) {
     throw new Error('base traces must use version 1 and match the exact comparison base, distinct from the head');
   }
   if (typeof receipt.collector !== 'string' || !receipt.collector.trim() ||
@@ -56,8 +58,9 @@ export function readBaseTraces(repo, base, head, receiptFile) {
       throw new Error('invalid base trace test identity or artifact');
     }
     const source = base.files[test.file];
+    const candidate = baseOnly ? source : head.files[test.file];
     if (source?.kind !== 'blob' || !['100644', '100755'].includes(source.mode) || source.blob !== test.blob ||
-        head.files[test.file]?.blob !== source.blob || head.files[test.file]?.mode !== source.mode) {
+        candidate?.blob !== source.blob || candidate?.mode !== source.mode) {
       throw new Error('base trace source must be tracked and unchanged at both revisions: ' + test.file);
     }
     blobs.set(test.file, source.blob);
