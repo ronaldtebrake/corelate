@@ -1,0 +1,27 @@
+{
+  "name": "corelate",
+  "version": "0.1.0",
+  "description": "Auditable shadow test planning with Relate",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "corelate": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node examples/demo.js"
+  },
+  "dependencies": {
+    "@relate/relate": "1.4.0"
+  },
+  "files": [
+    "src/*.js",
+    "src/cablecar/",
+    "examples/*.js",
+    "examples/render-demo-graph.py",
+    "README.md",
+    "assets/readme-banner.svg"
+  ]
+}

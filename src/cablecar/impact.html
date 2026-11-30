@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CableCar · Test impact from the diff</title>
+<style>
+  :root { color-scheme: light; --ink:#182a33; --muted:#50636c; --line:#cfdbde; --paper:#fff; --accent:#086459; --dark:#102936; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.52 system-ui,sans-serif; background:#f4f7f8; color:var(--ink); }
+  a { color:var(--accent); text-underline-offset:.2em; }
+  header { background:var(--dark); color:white; }
+  .wrap { max-width:1300px; margin:auto; padding:clamp(16px,4vw,48px); }
+  .repo { color:#a1e4d8; font-weight:700; }
+  h1 { margin:.25rem 0; font-size:clamp(2rem,5vw,3.75rem); line-height:1.07; letter-spacing:-.055em; }
+  h2 { margin:1.5rem 0 .65rem; font-size:1.45rem; line-height:1.25; }
+  p { max-width:78ch; margin:.6rem 0; }
+  .nav a { color:#d8eee9; margin-right:1rem; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:12px; margin:0 0 2rem; }
+  .card, .graph, details { background:var(--paper); border:1px solid var(--line); border-radius:10px; }
+  .card { padding:14px 16px; color:var(--muted); }
+  .card strong { display:block; font-size:1.9rem; line-height:1.2; color:var(--ink); }
+  .card:first-child { border-top:3px solid var(--accent); }
+  .graph { margin:.8rem 0; overflow:hidden; }
+  .graph iframe { border:0; display:block; width:100%; height:620px; }
+  .paths { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+  .paths .card { color:var(--ink); border-top:1px solid var(--line); }
+  summary { cursor:pointer; padding:.7rem .85rem; font-weight:600; overflow-wrap:anywhere; }
+  details { margin:.42rem 0; }
+  .body { margin:0; padding:.35rem .85rem 1rem; border-top:1px solid #e2eaed; overflow-wrap:anywhere; }
+  code, pre { font: .88em ui-monospace, monospace; }
+  pre { margin:.6rem 0 0; background:#eef4f5; border-radius:6px; padding:.65rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .controls { display:flex; gap:.6rem; flex-wrap:wrap; align-items:end; margin:1rem 0; }
+  .controls label { display:grid; font-size:.86rem; font-weight:650; }
+  input, select { font:inherit; min-height:42px; padding:.45rem .6rem; border-radius:6px; border:1px solid #80939b; color:var(--ink); background:white; }
+  input { min-width:min(310px,82vw); }
+  .muted, #matches { color:var(--muted); }
+  .decision { display:inline-block; font-size:.72rem; margin-right:.6rem; padding:.13rem .35rem; border-radius:4px; background:#e8eef0; }
+  .run { color:#03463c; background:#d5f1e8; }
+  .match { color:#22536d; background:#dcebF5; }
+  .file-summary { display:flex; align-items:baseline; flex-wrap:wrap; gap:.35rem; }
+  .file-summary .decision { margin:0 .25rem 0 0; }
+  .path-link { display:inline-block; margin:.12rem 0; }
+  .trace-list { list-style:none; padding:0; margin:.6rem 0; }
+  .trace-list > li { border-top:1px solid var(--line); padding:.65rem 0; overflow-wrap:anywhere; }
+  .trace-list ul { margin:.3rem 0; }
+  ul { padding-left:1.3rem; }
+  :focus-visible { outline:3px solid #088b79; outline-offset:2px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="repo">CableCar</div>
+<h1>Which tests does this diff point to?</h1>
+<p>Follow current source, Git history, and available runtime observations from the diff to the tests and jobs Relate recommends.</p>
+<nav class="nav" aria-label="Page sections"><a id="base-traces-nav" href="#base-traces" hidden>Base traces</a><a href="#files">Files to run</a><a href="#graph">Evidence graph</a><a href="#diff">Changed files</a><a href="#jobs">Job decisions</a></nav>
+</div></header>
+<main class="wrap">
+<div class="stats">
+  <div class="card"><strong id="stat-jobs"></strong>Behat jobs recommended</div>
+  <div class="card"><strong id="stat-files"></strong>Distinct feature files in those jobs</div>
+  <div class="card"><strong id="stat-matched"></strong>Files with selection evidence</div>
+  <div class="card"><strong id="stat-companion"></strong>Other files in selected jobs</div>
+</div>
+<section id="playwright" hidden>
+  <h2>Playwright trace</h2>
+  <div class="card" id="playwright-decision"></div>
+</section>
+<section id="base-traces" hidden>
+  <h2>Tests traced on the base revision</h2>
+  <div class="card">
+    <p id="base-trace-counts"></p>
+    <p id="base-trace-source" class="muted"></p>
+    <ul id="base-trace-selected" class="trace-list" aria-label="Recommended base tests" hidden></ul>
+    <details id="base-trace-unmatched" hidden>
+      <summary id="base-trace-unmatched-count"></summary>
+      <div class="body">
+        <p>The recorded requests and executed files yielded no path to the changes. Impact is unknown.</p>
+        <ul id="base-trace-unmatched-list" class="trace-list" aria-label="Base tests with no matching evidence"></ul>
+      </div>
+    </details>
+  </div>
+</section>
+<section id="files">
+  <h2>Feature files in the run recommendation</h2>
+  <p>Expand a file to see its exact path, the selected jobs that execute it, and the Relate match. Behat jobs run whole directories, so files marked “Same job” run alongside a matched file.</p>
+  <div class="controls">
+    <label>Evidence enabled
+      <select id="mode">
+        <option value="both">Current evidence + Git history</option>
+        <option value="current">Current evidence only</option>
+        <option value="git">Git history only</option>
+        <option value="direct">Changed test files only</option>
+      </select>
+    </label>
+    <label>Show files
+      <select id="file-kind">
+        <option value="all">All files in selected jobs</option>
+        <option value="matched">Files matched by evidence</option>
+        <option value="companion">Other files in selected jobs</option>
+      </select>
+    </label>
+    <label>Find a file
+      <input id="file-search" placeholder="Try manage-iar, crosspost, or folder" type="search">
+    </label>
+  </div>
+  <p id="file-count" class="muted" role="status"></p>
+  <div id="file-list"></div>
+  <p id="disabled-note" class="muted"></p>
+  <p><a href="run-files.json">Machine-readable file inventory</a> · <a href="run-files.md">Markdown file inventory</a> · <a href="impact.cypher">Graph Cypher</a></p>
+</section>
+<section id="graph">
+  <h2>Follow the evidence to RUN</h2>
+  <p class="muted">The official Relate graph shows the evidence for the default shortlist. Behat job RUN nodes group the regular and update jobs for one directory. Runtime RUN nodes identify exact traced tests. Zoom, pan, or search for an exact filename.</p>
+  <div class="graph">__RELATE_GRAPH__</div>
+</section>
+<section id="diff">
+  <h2>What changed</h2>
+  <p id="revisions" class="muted"></p>
+  <div id="changed-files"></div>
+</section>
+<section id="jobs">
+  <h2>Why each job is on or off the shortlist</h2>
+  <p>A complete workflow binding identifies the files a job executes. A missing match leaves its impact unknown. A production skip decision needs independently verified dependency coverage, including shared setup and runtime behavior.</p>
+  <div class="controls">
+    <label>Decision
+      <select id="decision">
+        <option value="run">Recommended to run</option>
+        <option value="none">No signal</option>
+        <option value="all">All jobs</option>
+      </select>
+    </label>
+    <label>Find a job
+      <input id="search" placeholder="Try crosspost, airline, or login" type="search">
+    </label>
+  </div>
+  <p id="matches" role="status"></p>
+  <div id="job-list"></div>
+</section>
+<section>
+  <h2>How the shortlist was built</h2>
+  <p>CoRelate reads the Behat job inventory and any changed Composer package records at the pinned revisions. Relate queries package requirements, supplied source-checked dependency paths, text references in features, and pre-PR Git co-changes. Lockfile co-changes provide historical context.</p>
+  <p class="muted">Text matches and co-change suggest impact, and their absence leaves uncertainty. The graph uses Relate’s documented <code>relate.viz</code> renderer and embeds the renderer and graph data in this file.</p>
+</section>
+</main>
+<script type="application/json" id="impact-data">__IMPACT_DATA__</script>
+<script>
+const data = JSON.parse(document.getElementById('impact-data').textContent);
+const el = id => document.getElementById(id);
+document.querySelector('.repo').textContent = 'CableCar · PR #' + data.pr.number;
+el('stat-jobs').textContent = data.trial.counts.prioritized + ' of ' + data.trial.counts.total;
+el('stat-files').textContent = data.files.length;
+const matchedTotal = data.files.filter(file => file.evidence.length).length;
+el('stat-matched').textContent = matchedTotal;
+el('stat-companion').textContent = data.files.length - matchedTotal;
+el('disabled-note').textContent = data.disabled.length + ' feature files excluded by the workflow’s first-line @disabled check.';
+const make = (tag, text) => {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  return element;
+};
+const repositoryFile = (file, line, revision = data.delta.head) => data.remote + '/blob/' + revision + '/' +
+  file.split('/').map(encodeURIComponent).join('/') + (line ? '#L' + line : '');
+const link = (label, url) => {
+  const anchor = make('a', label);
+  anchor.href = url;
+  anchor.className = 'path-link';
+  return anchor;
+};
+if (data.playwright) {
+  const { test, decision, evidence } = data.playwright;
+  const body = el('playwright-decision');
+  const badge = make('span', decision === 'prioritize' ? 'RUN' : 'NO SIGNAL');
+  badge.className = decision === 'prioritize' ? 'decision run' : 'decision';
+  body.append(badge, link(test.file, './' + encodeURIComponent(test.file)),
+    make('p', test.title + ' · ' + test.project + ' · line ' + test.line + (test.temporary ? ' · temporary spec' : '')));
+  for (const { request, route } of evidence) {
+    body.append(make('p', request.method + ' ' + request.path + ' · HTTP ' + request.status),
+      link('Matched route ' + route.path, repositoryFile(route.file, route.line)));
+  }
+  if (!evidence.length) body.append(make('p', 'No traced request matched a route reachable from this diff.'));
+  el('playwright').hidden = false;
+}
+const baseTraceRows = new Map();
+if (data.baseRuntime) {
+  const { revision, collector, environment, tests } = data.baseRuntime;
+  const selected = tests.filter(test => test.decision === 'prioritize');
+  const unmatched = tests.filter(test => test.decision === 'no_signal');
+  const matchCount = selected.reduce((total, test) => total + test.evidence.length, 0);
+  el('base-trace-counts').textContent = tests.length + ' traced · ' + selected.length + ' recommended · ' +
+    unmatched.length + ' no signal · ' + matchCount + ' trace ' + (matchCount === 1 ? 'match' : 'matches');
+  const source = el('base-trace-source');
+  source.append('Base ', link(revision.slice(0, 12), data.remote + '/commit/' + revision));
+  for (const value of [collector, environment]) {
+    if (value) source.append(' · ', typeof value === 'string' ? value : JSON.stringify(value));
+  }
+  const testRow = test => {
+    const row = make('li');
+    if (test.key) {
+      row.id = 'base-trace-case-' + (baseTraceRows.size + 1);
+      baseTraceRows.set(test.key, row.id);
+    }
+    if (test.decision === 'prioritize') {
+      const badge = make('span', 'RUN');
+      badge.className = 'decision run';
+      row.append(badge);
+    }
+    row.append(link(test.file + ':' + test.line, repositoryFile(test.file, test.line, revision)));
+    const observationCount = Array.isArray(test.observations) ? test.observations.length : test.observations;
+    const metadata = [test.runner, test.title];
+    if (Number.isInteger(observationCount)) {
+      metadata.push(observationCount + ' observed ' + (observationCount === 1 ? 'request' : 'requests'));
+    }
+    if (test.coverage?.length) metadata.push(test.coverage.length + ' covered source ' + (test.coverage.length === 1 ? 'file' : 'files'));
+    row.append(make('div', metadata.filter(Boolean).join(' · ')));
+    if (test.evidence.length) {
+      const evidenceList = make('ul');
+      for (const { request, route, coverage } of test.evidence) {
+        const evidence = make('li');
+        if (coverage) {
+          evidence.append(coverage.lines.length + ' executed lines in changed file ',
+            link(coverage.file, repositoryFile(coverage.file, coverage.lines[0], revision)));
+        } else {
+          const declaration = route.source_artifact ? make('code', route.source_artifact.path + ':' + route.line) :
+            link(route.path + ' (' + route.file + ':' + route.line + ')', repositoryFile(route.file, route.line));
+          evidence.append(make('code', request.method + ' ' + request.path), ' · HTTP ' + request.status + ' · ',
+            declaration);
+          if (request.followed_by) evidence.append(' · followed by ', make('code', 'GET ' + request.followed_by.path), ' · HTTP ' + request.followed_by.status);
+        }
+        evidenceList.append(evidence);
+      }
+      row.append(evidenceList);
+    }
+    if (test.artifact || test.artifact_sha256) {
+      const artifact = make('details');
+      const body = make('div');
+      body.className = 'body';
+      if (test.artifact) body.append(make('p', test.artifact));
+      if (test.artifact_sha256) body.append('SHA-256 ', make('code', test.artifact_sha256));
+      artifact.append(make('summary', 'Trace artifact'), body);
+      row.append(artifact);
+    }
+    return row;
+  };
+  for (const test of selected) el('base-trace-selected').append(testRow(test));
+  for (const test of unmatched) el('base-trace-unmatched-list').append(testRow(test));
+  el('base-trace-selected').hidden = selected.length === 0;
+  el('base-trace-unmatched').hidden = unmatched.length === 0;
+  el('base-trace-unmatched-count').textContent = unmatched.length + ' with no signal';
+  el('base-traces').hidden = false;
+  el('base-traces-nav').hidden = false;
+}
+const basename = file => file.split('/').at(-1);
+const enabled = (kind, mode) => kind === 'changed' || mode === 'both' || (['text', 'composer', 'dependency', 'runtime'].includes(kind) && mode === 'current') || (kind === 'git' && mode === 'git');
+const recommends = (job, mode) => Boolean(job.retain.length || job.direct.length ||
+  (enabled('text', mode) && job.current.length) || (enabled('composer', mode) && job.packageMatches.length) ||
+  (enabled('dependency', mode) && job.dependencyMatches.length) || (enabled('runtime', mode) && job.runtime?.length) ||
+  (enabled('git', mode) && job.git.length));
+const evidenceLabels = { text: 'Text match', composer: 'Composer dependency', dependency: 'Dependency path', git: 'Git co-change', changed: 'Changed file', runtime: 'Base trace' };
+function appendFileEvidence(body, evidence) {
+  if (evidence.kind === 'changed') body.append(make('p', 'This feature file changed in the diff.'));
+  if (evidence.kind === 'runtime') {
+    const match = make('p');
+    const revision = data.baseRuntime?.revision ?? data.delta.base;
+    match.append('The base trace for ', link(evidence.file + ':' + evidence.line, repositoryFile(evidence.file, evidence.line, revision)),
+      ' matched a changed file or source-backed route.');
+    const traceId = baseTraceRows.get(evidence.key);
+    if (traceId) match.append(' ', link('View trace evidence', '#' + traceId));
+    body.append(match);
+  }
+  if (evidence.kind === 'text') {
+    const method = evidence.search === 'fulltext' ? 'Relate full-text result' : 'Relate literal text result';
+    body.append(make('p', method + ' for ' + evidence.anchor + (typeof evidence.score === 'number' ? ' · score ' + evidence.score.toFixed(2) : '')));
+    for (const line of evidence.lines) {
+      body.append(link('Feature line ' + line.line, repositoryFile(evidence.file, line.line)), make('pre', line.text.trim()));
+    }
+    for (const origin of data.termOrigins[evidence.anchor] ?? []) {
+      body.append(link('Diff source: ' + basename(origin.file) + ':' + origin.line, repositoryFile(origin.file, origin.line)), make('br'));
+    }
+  }
+  if (evidence.kind === 'composer') {
+    body.append(link(evidence.package + ' · ' + (evidence.before ?? 'absent') + ' → ' + (evidence.after ?? 'absent'),
+      repositoryFile(evidence.lock, evidence.lockLine, evidence.lockRevision)), make('br'));
+    body.append(link(evidence.module + ' requires ' + evidence.package + ' ' + evidence.constraint,
+      repositoryFile(evidence.manifest, evidence.manifestLine)), make('br'));
+    for (const line of evidence.lines) {
+      body.append(link('Feature line ' + line.line, repositoryFile(evidence.file, line.line)), make('pre', line.text));
+    }
+  }
+  if (evidence.kind === 'dependency') {
+    const steps = make('ol');
+    for (const step of evidence.steps) {
+      const item = make('li');
+      item.append(link(step.name + ' · line ' + step.line, repositoryFile(step.file, step.line)), make('pre', step.text));
+      steps.append(item);
+    }
+    body.append(steps);
+    for (const line of evidence.lines) {
+      body.append(link('Feature line ' + line.line, repositoryFile(evidence.file, line.line)), make('pre', line.text));
+    }
+  }
+  if (evidence.kind === 'git') {
+    body.append(make('p', 'Relate found ' + evidence.count + ' commit(s) touching this feature and the changed file below.'));
+    body.append(link(evidence.seed, repositoryFile(evidence.seed)), make('br'));
+    for (const commit of evidence.commits) {
+      body.append(link(commit.sha.slice(0, 8) + ' · ' + commit.subject, data.remote + '/commit/' + commit.sha), make('br'));
+    }
+  }
+}
+function renderFiles() {
+  const mode = el('mode').value;
+  const filter = el('file-kind').value;
+  const search = el('file-search').value.trim().toLowerCase();
+  const recommended = new Set(data.jobs.filter(job => recommends(job, mode)).map(job => job.name));
+  const files = data.files.map(file => ({
+    ...file,
+    jobs: file.jobs.filter(job => recommended.has(job)),
+    evidence: file.evidence.filter(entry => enabled(entry.kind, mode))
+  })).filter(file => file.jobs.length)
+    .sort((a, b) => Number(Boolean(b.evidence.length)) - Number(Boolean(a.evidence.length)) || basename(a.path).localeCompare(basename(b.path)));
+  const fragment = document.createDocumentFragment();
+  let shown = 0;
+  let matched = 0;
+  for (const file of files) {
+    if (file.evidence.length) matched++;
+    if ((filter === 'matched' && !file.evidence.length) || (filter === 'companion' && file.evidence.length) || !file.path.toLowerCase().includes(search)) continue;
+    shown++;
+    const details = make('details');
+    const summary = make('summary');
+    summary.className = 'file-summary';
+    const kinds = [...new Set(file.evidence.map(entry => entry.kind))];
+    for (const kind of kinds.length ? kinds : ['companion']) {
+      const badge = make('span', evidenceLabels[kind] ?? 'Same job');
+      badge.className = kinds.length ? 'decision match' : 'decision';
+      summary.append(badge);
+    }
+    summary.append(document.createTextNode(basename(file.path)));
+    const body = make('div');
+    body.className = 'body';
+    body.append(link(file.path, repositoryFile(file.path)));
+    if (!file.evidence.length) body.append(make('p', 'This file is part of a selected job directory.'));
+    const fallback = [...new Set(file.jobs.flatMap(name => data.jobs.find(job => job.name === name).retain))];
+    for (const reason of fallback) body.append(make('p', 'Conservative retention: ' + reason));
+    for (const entry of file.evidence) appendFileEvidence(body, entry);
+    body.append(make('p', 'Jobs that execute this file'));
+    const list = make('ul');
+    for (const job of file.jobs) list.append(make('li', job));
+    body.append(list);
+    details.append(summary, body);
+    fragment.append(details);
+  }
+  el('file-list').replaceChildren(fragment);
+  el('file-count').textContent = files.length + ' files across ' + recommended.size + ' jobs · ' + matched + ' matched by evidence · ' + shown + ' shown';
+}
+const revisionLink = link(data.delta.base.slice(0, 8) + ' → ' + data.delta.head.slice(0, 8), data.remote + '/compare/' + data.delta.base + '...' + data.delta.head);
+el('revisions').append(revisionLink);
+const history = new Map(data.trial.history_coverage.map(file => [file.file, file.commits]));
+for (const file of data.delta.files) {
+  const details = make('details');
+  const body = make('div');
+  body.className = 'body';
+  body.append(link(file.path, repositoryFile(file.path, file.added[0]?.line)));
+  body.append(make('p', (history.get(file.path) ?? 0) + ' pre-PR commits touched this path in the imported window.'));
+  const terms = file.path === data.composer?.lock ? [] : [...new Set(file.added.flatMap(line => line.terms))];
+  if (terms.length) body.append(make('p', 'Extracted terms: ' + terms.join(', ')));
+  if (file.path === data.composer?.lock) {
+    body.append(make('p', 'Changed Composer packages · ' + data.composer.packages.length));
+    for (const pkg of data.composer.packages) {
+      body.append(link(pkg.name + ' · ' + (pkg.before ?? 'absent') + ' → ' + (pkg.after ?? 'absent'),
+        repositoryFile(file.path, pkg.line, pkg.revision)), make('br'));
+    }
+  }
+  body.append(make('pre', file.diff));
+  details.append(make('summary', file.status + ' · ' + (file.path.includes('/profiles/') && basename(file.path) === 'composer.json' ? 'Profile ' : '') + basename(file.path)), body);
+  el('changed-files').append(details);
+}
+function render() {
+  const mode = el('mode').value;
+  const filter = el('decision').value;
+  const search = el('search').value.trim().toLowerCase();
+  const includeText = mode === 'both' || mode === 'current';
+  const includeGit = mode === 'both' || mode === 'git';
+  let totalRun = 0;
+  let shown = 0;
+  const fragment = document.createDocumentFragment();
+  for (const job of data.jobs) {
+    const run = recommends(job, mode);
+    if (run) totalRun++;
+    if ((filter === 'run' && !run) || (filter === 'none' && run) || !job.name.toLowerCase().includes(search)) continue;
+    shown++;
+    const details = make('details');
+    const summary = make('summary');
+    const badge = make('span', run ? 'RUN' : 'NO SIGNAL');
+    badge.className = run ? 'decision run' : 'decision';
+    summary.append(badge, document.createTextNode(job.name));
+    const body = make('div');
+    body.className = 'body';
+    if (!run) body.append(make('p', 'No positive match with the enabled evidence sources. Impact remains unknown.'));
+    for (const reason of job.retain) body.append(make('p', 'Conservative retention: ' + reason));
+    for (const entry of job.direct) {
+      body.append(make('p', 'Changed test file'));
+      body.append(link(entry.file, repositoryFile(entry.file)));
+    }
+    if (includeText) for (const entry of job.current) {
+      body.append(make('p', 'Current text match for ' + entry.anchor));
+      body.append(link(entry.file + (entry.lines[0] ? ':' + entry.lines[0].line : ''), repositoryFile(entry.file, entry.lines[0]?.line)));
+      if (entry.lines.length) body.append(make('pre', entry.lines.map(line => line.line + ': ' + line.text.trim()).join('\n')));
+    }
+    if (includeText) for (const entry of job.packageMatches) {
+      body.append(make('p', 'Composer dependency evidence'));
+      appendFileEvidence(body, { ...entry, kind: 'composer' });
+    }
+    if (includeText) for (const entry of job.dependencyMatches) {
+      body.append(make('p', 'Source-checked dependency path'));
+      appendFileEvidence(body, { ...entry, kind: 'dependency' });
+    }
+    if (enabled('runtime', mode)) for (const entry of job.runtime ?? []) {
+      appendFileEvidence(body, { ...entry, kind: 'runtime' });
+    }
+    if (includeGit) for (const entry of job.git) {
+      body.append(make('p', basename(entry.seed) + ' and ' + basename(entry.file) + ' changed together in ' + entry.count + ' commit(s).'));
+      for (const commit of entry.commits) {
+        body.append(link(commit.sha.slice(0, 8) + ' · ' + commit.subject, data.remote + '/commit/' + commit.sha), make('br'));
+      }
+    }
+    if (includeGit) for (const entry of job.lockfileHistory) {
+      body.append(make('p', 'Historical context only. ' + basename(entry.seed) + ' and ' + basename(entry.file) +
+        ' changed together, without package-level evidence for this selection.'));
+      for (const commit of entry.commits) {
+        body.append(link(commit.sha.slice(0, 8) + ' · ' + commit.subject, data.remote + '/commit/' + commit.sha), make('br'));
+      }
+    }
+    body.append(make('p', 'Bound test files'));
+    const list = make('ul');
+    for (const file of job.inputs) {
+      const item = make('li');
+      item.append(link(file, repositoryFile(file)));
+      list.append(item);
+    }
+    body.append(list);
+    details.append(summary, body);
+    fragment.append(details);
+  }
+  el('job-list').replaceChildren(fragment);
+  el('matches').textContent = totalRun + ' recommended · ' + (data.jobs.length - totalRun) + ' no signal · ' + shown + ' shown';
+}
+for (const control of ['decision', 'search']) el(control).addEventListener('input', render);
+for (const control of ['file-kind', 'file-search']) el(control).addEventListener('input', renderFiles);
+el('mode').addEventListener('input', () => { renderFiles(); render(); });
+renderFiles();
+render();
+</script>
+</body>
+</html>
