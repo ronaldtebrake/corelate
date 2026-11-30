@@ -29,7 +29,7 @@
       <div class="hero-copy">
         <p class="eyebrow">Relate by Neo4j hackathon</p>
         <h1 id="hero-title">Which test does<br class="hero-break"> this change break?</h1>
-        <p class="lead">CoRelate follows the relationships in your code to recommend an exact test and show the evidence behind it.</p>
+        <p class="lead">CoRelate queries reviewed dependencies and Git history in Relate to recommend an exact test and show the evidence behind it.</p>
         <div class="actions">
           <a class="button button-primary" href="#explore">Explore the graphs</a>
           <a class="button button-secondary" href="https://github.com/ronaldtebrake/corelate#readme">Run the demo locally</a>
@@ -77,9 +77,15 @@
         <div class="findings" id="graph-findings" aria-live="polite">
           <section class="finding" id="plan" aria-labelledby="plan-title" data-finding data-graph="graphs/relate-plan.html" data-frame-title="Relate graph showing the declared dependency path">
             <p class="outcome outcome-run">Run</p>
-            <h3 id="plan-title">The dependency reaches the test</h3>
-            <p>The changed authorization file reaches the <code>media-behavior</code> task through the authorization and media components.</p>
+            <h3 id="plan-title">Why this exact test runs</h3>
+            <ul class="reason-steps">
+              <li><code>authorization/access.js</code> belongs to <code>authorization</code>.</li>
+              <li><code>media</code> declares a dependency on <code>authorization</code>. That is the highlighted edge.</li>
+              <li><code>media-behavior</code> uses <code>media</code>, whose <code>media/*</code> inputs include the test file.</li>
+            </ul>
             <div class="file-result"><span>Selected test</span><code>media/unchanged.test.js</code></div>
+            <p class="test-command"><code>node --test media/unchanged.test.js</code></p>
+            <p class="proof-links"><a href="evidence/selection.json">Graph query and result</a><a href="evidence/head-media.tap.txt">Read the failing test log</a></p>
             <p>The shadow plan proposes omitting the separate export test.</p>
             <noscript><a href="graphs/relate-plan.html">Open the dependency graph</a></noscript>
           </section>
@@ -89,7 +95,8 @@
             <h3 id="control-title">Remove the edge and the plan misses it</h3>
             <p>The Git trees stay fixed. Removing the dependency between media and authorization breaks the path to the test.</p>
             <div class="file-result"><span>Failing test the control would omit</span><code>media/unchanged.test.js</code></div>
-            <p>The verifier catches the omission by rerunning the tests.</p>
+            <p>The same Relate query returns zero rows. The test still fails when the verifier reruns it.</p>
+            <p class="proof-links"><a href="evidence/selection.json">Compare the query results</a><a href="evidence/head-media.tap.txt">Read the failing test log</a></p>
             <noscript><a href="graphs/relate-control.html">Open the control graph</a></noscript>
           </section>
 
@@ -126,13 +133,13 @@
             <tbody>
               <tr>
                 <th scope="row"><code>media/unchanged.test.js</code></th>
-                <td><a class="passing" href="evidence/base-media.tap" aria-label="Media test passes on base, view test output">Pass</a></td>
-                <td><a class="failing" href="evidence/head-media.tap" aria-label="Media test fails on head, view test output">Fail</a></td>
+                <td><a class="passing" href="evidence/base-media.tap.txt" aria-label="Media test passes on base, view test output">Pass</a></td>
+                <td><a class="failing" href="evidence/head-media.tap.txt" aria-label="Media test fails on head, view test output">Fail</a></td>
               </tr>
               <tr>
                 <th scope="row"><code>export/unchanged.test.js</code></th>
-                <td><a class="passing" href="evidence/base-export.tap" aria-label="Export test passes on base, view test output">Pass</a></td>
-                <td><a class="passing" href="evidence/head-export.tap" aria-label="Export test passes on head, view test output">Pass</a></td>
+                <td><a class="passing" href="evidence/base-export.tap.txt" aria-label="Export test passes on base, view test output">Pass</a></td>
+                <td><a class="passing" href="evidence/head-export.tap.txt" aria-label="Export test passes on head, view test output">Pass</a></td>
               </tr>
             </tbody>
           </table>

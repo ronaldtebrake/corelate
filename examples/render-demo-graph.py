@@ -22,6 +22,31 @@ MATCH tested = (commit)-[:TOUCHED]->(previous)
 RETURN evidence, changed, tested
 """
 
+PLAN_CAPTIONS = {
+    "authorization/access.js": "Change",
+    "media-behavior": "Media task",
+    "report-export": "Export task",
+    "media/unchanged.test.js": "Media test",
+    "export/unchanged.test.js": "Export test",
+}
+
+
+def style_plan(graph):
+    graph.color_nodes(property="kind", colors={
+        "file": "#a3dbcf",
+        "component": "#d4e8f5",
+        "task": "#b4d2ef",
+    })
+    for node in graph.nodes:
+        node.caption = PLAN_CAPTIONS.get(node.caption, node.caption)
+        node.caption_size = 2
+        node.size = 53
+    for edge in graph.relationships:
+        if edge.properties.get("evidence", "").endswith("#/components/media/depends_on"):
+            edge.caption = "reviewed dependency"
+            edge.color = "#0d5f8b"
+            edge.width = 3
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -33,6 +58,8 @@ def main():
     captions = {"File": "repo_path", "CodeFile": "path", "TrialJob": "id", "Commit": "sha"}
     with relate.connect(str(args.store), read_only=True) as database:
         graph = to_visualization_graph(database.execute(query), node_caption=captions)
+        if not args.history:
+            style_plan(graph)
         html = render_html(
             graph,
             layout=Layout.HIERARCHICAL,

@@ -54,7 +54,10 @@ function checkNativeLogs(phase, jobs, expectedFailure) {
 
 const plan = readPlan(output);
 const controlPlan = readPlan(control);
-assert.equal(plan.tasks['media-behavior'].decision, 'run');
+const task = plan.tasks['media-behavior'];
+assert.equal(task.decision, 'run');
+assert.equal(task.command, `node --test ${files.media}`);
+assert.deepEqual(task.components, ['media']);
 assert.equal(controlPlan.tasks['media-behavior'].decision, 'would_skip');
 const expectedControl = readJSON(path.join(output, 'config.json'));
 assert.deepEqual(expectedControl.components.media.depends_on, ['authorization']);
@@ -88,17 +91,21 @@ try {
   }
 } finally { fs.rmSync(temporary, { recursive: true, force: true }); }
 
+const selectionQuery = `MATCH (task:Fact {kind:'task', name:'media-behavior', revision:'head'})
+      -[:DEPENDS_ON]->(media:Fact {kind:'component', name:'media', revision:'head'})
+      -[:DEPENDS_ON]->(test:Fact {kind:'file', name:'media/unchanged.test.js', revision:'head'})
+MATCH (media)-[reason:DEPENDS_ON]->(authorization:Fact {kind:'component', name:'authorization', revision:'head'})
+      -[:DEPENDS_ON]->(source:Fact {kind:'file', name:'authorization/access.js', revision:'head'})
+RETURN task.name AS task, test.name AS testFile, media.name AS component,
+       authorization.name AS dependency, source.name AS changedFile, reason.evidence AS provenance`;
+
 function decisionGraph(directory) {
   const conn = Database.open(path.join(directory, 'graph.rl'), { readOnly: true }).connect();
   const { rows: edges } = conn.query(`
     MATCH (a:Fact)-[r:DEPENDS_ON]->(b:Fact)
     RETURN a.key AS source, b.key AS target, r.evidence AS evidence ORDER BY source, target
   `);
-  const { rows: paths } = conn.query(`
-    MATCH (task:Fact {kind:'task', name:'media-behavior', revision:'head'})
-          -[:DEPENDS_ON*1..4]->(source:Fact {kind:'file', name:'authorization/access.js', revision:'head'})
-    RETURN task.name AS task, source.name AS source
-  `);
+  const { rows: paths } = conn.query(selectionQuery);
   return { edges, paths };
 }
 const fullGraph = decisionGraph(output);
@@ -109,7 +116,11 @@ const removed = edge => ['base', 'head'].some(revision =>
 const shape = edges => edges.map(({ source, target, evidence }) => ({ source, target, pointer: evidence.split('#')[1] }));
 assert.equal(fullGraph.edges.filter(removed).length, 2);
 assert.deepEqual(shape(controlGraph.edges), shape(fullGraph.edges.filter(edge => !removed(edge))));
-assert.deepEqual(fullGraph.paths, [{ task: 'media-behavior', source: changed }]);
+assert.equal(fullGraph.paths.length, 1);
+const [{ provenance, ...binding }] = fullGraph.paths;
+assert.deepEqual(binding, { task: 'media-behavior', testFile: files.media, component: 'media',
+  dependency: 'authorization', changedFile: changed });
+assert.match(provenance, /^reviewed-config:[a-f0-9]{64}#\/components\/media\/depends_on$/);
 assert.deepEqual(controlGraph.paths, []);
 
 checkNativeLogs('base', results.base_jobs);
@@ -121,5 +132,7 @@ assert.deepEqual(controlCheck.unresolved_omitted_failures, ['media']);
 assert.equal(controlCheck.eligible_for_savings_estimate, false);
 assert.equal(controlCheck.net_potential_savings_fraction, null);
 console.log(JSON.stringify({ verified: true, changed, failing_test: files.media, failing_job: 'media',
-  with_relationship: plan.tasks['media-behavior'].decision, without_relationship: controlPlan.tasks['media-behavior'].decision,
+  with_relationship: task.decision, without_relationship: controlPlan.tasks['media-behavior'].decision,
+  selection_query: selectionQuery, selection: { ...binding, provenance, command: task.command },
+  graph_rows: { plan: fullGraph.paths.length, control: controlGraph.paths.length },
   omitted_failures_without_relationship: controlCheck.unresolved_omitted_failures }, null, 2));

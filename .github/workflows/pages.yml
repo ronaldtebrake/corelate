@@ -64,15 +64,16 @@ jobs:
           demo="$(mktemp -d "$RUNNER_TEMP/corelate-demo.XXXXXX")"
           output="$RUNNER_TEMP/corelate-pages"
           npm run demo -- "$demo/plan"
-          node examples/verify-demo.js "$demo/plan"
+          node examples/verify-demo.js "$demo/plan" | tee "$demo/selection.json"
           node examples/demo-history.js "$demo/plan" "$RUNNER_TEMP/relate-linux-arm64"
           mkdir -p "$output/graphs" "$output/evidence"
           cp -R site/. "$output/"
+          cp "$demo/selection.json" "$output/evidence/selection.json"
           python examples/render-demo-graph.py "$demo/plan/graph.rl" "$output/graphs/relate-plan.html"
           python examples/render-demo-graph.py "$demo/plan-without-authorization-edge/graph.rl" "$output/graphs/relate-control.html"
           python examples/render-demo-graph.py --history "$demo/plan-native-history/trial/trial.rl" "$output/graphs/relate-history.html"
           for log in base-media head-media base-export head-export; do
-            cp "$demo/plan-evidence/$log.tap" "$output/evidence/$log.tap"
+            cp "$demo/plan-evidence/$log.tap" "$output/evidence/$log.tap.txt"
           done
       - uses: actions/upload-pages-artifact@v4
         with:

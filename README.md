@@ -2,7 +2,7 @@
 
 **See why an unchanged test should run.** CoRelate uses Relate to turn a Git diff into a reviewable CI test plan with exact test files and the relationships that connect them to the change.
 
-[Explore the live graphs](https://ronaldtebrake.github.io/corelate/) · [Reproduce the demo](#run-the-demo) · [View GitHub Actions](https://github.com/ronaldtebrake/corelate/actions/workflows/test.yml)
+[Explore the live graphs](https://ronaldtebrake.github.io/corelate/#explore) · [Reproduce the demo](#run-the-demo) · [View GitHub Actions](https://github.com/ronaldtebrake/corelate/actions/workflows/test.yml)
 
 ## What the demo proves
 
@@ -10,10 +10,12 @@ The fixture changes only `authorization/access.js`. Both test files stay identic
 
 | Exact test | Base | PR tree | Shadow plan |
 | --- | --- | --- | --- |
-| `media/unchanged.test.js` | Pass | Fail | Run |
+| `media/unchanged.test.js` | [Pass](https://ronaldtebrake.github.io/corelate/evidence/base-media.tap.txt) | [Fail](https://ronaldtebrake.github.io/corelate/evidence/head-media.tap.txt) | Run |
 | `export/unchanged.test.js` | Pass | Pass | Propose omitting |
 
-Remove the media-to-authorization relationship and the plan misses the failing test. Relate’s first-party Git importer independently surfaces it through an earlier commit that changed the authorization file and the media test together.
+Relate finds both branches under the `media` component. One reaches the changed authorization file through a reviewed dependency. The other reaches the exact test file. The task runs `node --test media/unchanged.test.js`. [Review the dependency declaration](examples/demo.js#L14-L24) · [Inspect the verified query result](https://ronaldtebrake.github.io/corelate/evidence/selection.json)
+
+Remove the media-to-authorization edge and the query returns zero rows while the same test still fails. Relate’s first-party Git importer independently surfaces it through a prior commit that changed both files.
 
 ## How it uses Relate
 
@@ -42,7 +44,7 @@ Open `$demo_dir/plan/report.html` for the dependency path. The demo runs both jo
 
 The demo also generates `plan-without-authorization-edge`, a deliberate control with one dependency removed. Both plans use the same Git trees. The control would omit the failing media test, and the validator flags that omission. The verifier reopens both Relate stores read-only, checks the graph difference and snapshot hashes, and reruns both tests at both revisions from the Git bundle under `plan-evidence`.
 
-Query the persisted graph directly with the Relate SDK:
+The Relate SDK query below returns one row containing the exact test file. The verifier runs it against the control store as well and checks that it returns zero rows.
 
 ```sh
 node --input-type=module - "$demo_dir/plan/graph.rl" <<'JS'
@@ -50,8 +52,12 @@ import { Database } from '@relate/relate';
 const conn = Database.open(process.argv[2], { readOnly: true }).connect();
 const { rows } = conn.query(`
   MATCH (task:Fact {kind:'task', name:'media-behavior', revision:'head'})
-        -[:DEPENDS_ON*1..4]->(file:Fact {kind:'file', name:'authorization/access.js', revision:'head'})
-  RETURN task.name AS test, file.name AS changedFile
+        -[:DEPENDS_ON]->(media:Fact {kind:'component', name:'media', revision:'head'})
+        -[:DEPENDS_ON]->(test:Fact {kind:'file', name:'media/unchanged.test.js', revision:'head'})
+  MATCH (media)-[reason:DEPENDS_ON]->(authorization:Fact {kind:'component', name:'authorization', revision:'head'})
+        -[:DEPENDS_ON]->(source:Fact {kind:'file', name:'authorization/access.js', revision:'head'})
+  RETURN task.name AS task, test.name AS testFile, source.name AS changedFile,
+         reason.evidence AS provenance
 `);
 console.table(rows);
 JS
@@ -97,6 +103,8 @@ node src/cli.js verify --snapshot .corelate/my-plan
 ```
 
 The output directory must be new. Use `plan.json` for machine-readable decisions and `report.html` to inspect their graph paths. The plan records both Git trees. CI still runs its full matrix while the team validates recommendations. The synthetic fixture demonstrates exact-tree verification, and each production repository needs its own evidence before any jobs are skipped.
+
+See the [proposed post-merge workflow](docs/base-refresh.md) for publishing a base evidence bundle and reusing it across PRs that share an exact base.
 
 ## Project tools
 

@@ -240,6 +240,10 @@ h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font
 .file-result { display: grid; gap: .25rem; margin-block: 1.1rem; padding: .75rem .8rem; border-radius: .42rem; background: var(--paper); }
 .file-result span { font-size: .88rem; font-weight: 640; color: var(--muted); }
 .file-result code { overflow-wrap: anywhere; font-size: .88rem; }
+.reason-steps { padding-inline-start: 1.15rem; }
+.reason-steps li + li { margin-top: .5rem; }
+.test-command { overflow-wrap: anywhere; }
+.proof-links { display: flex; flex-wrap: wrap; gap: .35rem .85rem; font-size: .94rem; }
 .evidence-grid { display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); align-items: start; gap: 1rem; }
 .source-diff figcaption { padding: .9rem 1rem; border-bottom: 1px solid var(--line); font-weight: 650; }
 .source-diff pre { margin: 0; padding-block: .9rem; font-size: 1rem; overflow: auto; }
