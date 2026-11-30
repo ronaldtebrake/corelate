@@ -25,7 +25,7 @@ body {
   line-height: 1.55;
 }
 
-main :where(section[id], .finding[id]) { scroll-margin-top: 1.25rem; }
+main :where(section[id], nav[id], .hosted-results) { scroll-margin-top: 1.25rem; }
 h1, h2, h3, p, dl, dd, figure { margin: 0; }
 a { color: var(--blue); text-underline-offset: .2em; }
 a:hover { color: var(--blue-dark); }
@@ -119,7 +119,7 @@ code { font-family: var(--mono); font-size: .88em; }
 }
 
 h1, h2, h3 { line-height: 1.07; letter-spacing: -.05em; }
-h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font-weight: 660; }
+h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font-weight: 660; text-wrap: balance; }
 .lead { max-width: 34rem; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.27rem); }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.9rem; }
 
@@ -181,11 +181,37 @@ h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font
 .proof-result span { display: inline-flex; align-items: center; gap: .4rem; color: var(--green); }
 .proof-result span + span { color: var(--red); }
 .proof-result span::before { content: ""; width: .38rem; height: .38rem; border-radius: 50%; background: currentColor; }
+.proof-scope { margin-top: .75rem; padding-top: .65rem; border-top: 1px solid #bdd6e4; font-size: .92rem; font-weight: 650; }
 
 .explorer, .evidence { border-top: 1px solid var(--line); padding-block: clamp(2.65rem, 5vw, 4.6rem); }
 .section-intro { display: grid; gap: .65rem; margin-bottom: 1.7rem; }
 .section-intro h2 { font-size: clamp(2rem, 4.05vw, 3.45rem); font-weight: 650; }
 .section-intro p { max-width: 45rem; color: var(--muted); font-size: 1.05rem; }
+
+.proof-timeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .8rem;
+  margin: 0 0 1.8rem;
+  padding: 0;
+  list-style: none;
+}
+
+.proof-timeline li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .52rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-top: 2px solid #abcbdc;
+  border-radius: .65rem;
+  background: var(--white);
+}
+
+.proof-timeline h3 { font-size: 1.12rem; letter-spacing: -.025em; }
+.proof-timeline p { color: var(--muted); font-size: .94rem; }
+.proof-timeline a { align-self: flex-start; margin-top: auto; padding-top: .2rem; font-size: .92rem; }
 
 .scenarios { display: flex; flex-wrap: wrap; gap: .38rem; margin-bottom: 1.05rem; }
 .scenarios a {
@@ -226,6 +252,7 @@ h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font
 .finding h3 { margin-block: .87rem .6rem; font-size: clamp(1.58rem, 3vw, 2rem); font-weight: 650; }
 .finding p:not(.outcome) { color: var(--muted); }
 .finding noscript { display: block; margin-top: .65rem; }
+.hosted-proof .finding h3:first-child { margin-top: .12rem; }
 
 .outcome {
   display: inline-block;
@@ -244,6 +271,22 @@ h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font
 .reason-steps li + li { margin-top: .5rem; }
 .test-command { overflow-wrap: anywhere; }
 .proof-links { display: flex; flex-wrap: wrap; gap: .35rem .85rem; font-size: .94rem; }
+
+.artifact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .48rem 1rem;
+  margin-inline: clamp(1.2rem, 3.1vw, 1.8rem);
+  padding-block: .8rem 1.1rem;
+  border-top: 1px solid var(--line);
+  font-size: .92rem;
+}
+
+.hosted-results { margin-top: clamp(2.2rem, 5vw, 3.7rem); }
+.hosted-results h3 { font-size: clamp(1.85rem, 3.1vw, 2.65rem); font-weight: 650; }
+.hosted-results .section-intro { margin-bottom: 1.15rem; }
+.hosted-audit { margin-top: .9rem; font-size: .93rem; }
+.hosted-table td, .hosted-table th { overflow-wrap: anywhere; }
 .evidence-grid { display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); align-items: start; gap: 1rem; }
 .source-diff figcaption { padding: .9rem 1rem; border-bottom: 1px solid var(--line); font-weight: 650; }
 .source-diff pre { margin: 0; padding-block: .9rem; font-size: 1rem; overflow: auto; }
@@ -263,7 +306,7 @@ h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font
 
 @media (max-width: 52rem) {
   .hero { gap: 1.7rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-  .hero-break { display: none; }
+  .proof-timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .explorer-grid { grid-template-columns: minmax(0, 1fr); }
   .findings { grid-row: 1; }
 }
@@ -278,9 +321,11 @@ h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font
   .viewer iframe { height: 27rem; }
   .header-inner .wordmark { font-size: 1.07rem; }
   .header-inner nav a, .footer-inner nav a, .footer-inner { font-size: .87rem; }
+  .hosted-table td, .hosted-table th { padding-inline: .5rem; font-size: .88rem; }
 }
 
 @media (max-width: 22rem) {
   .header-inner nav, .footer-inner nav { gap: .55rem; }
   .test-results th, .test-results td { padding-inline: .6rem; }
+  .proof-timeline li { padding: .8rem; }
 }

@@ -2,9 +2,15 @@
 
 **See why an unchanged test should run.** CoRelate uses Relate to turn a Git diff into a reviewable CI test plan with exact test files and the relationships that connect them to the change.
 
-[Explore the live graphs](https://ronaldtebrake.github.io/corelate/#explore) · [Reproduce the demo](#run-the-demo) · [View GitHub Actions](https://github.com/ronaldtebrake/corelate/actions/workflows/test.yml)
+[Follow the hosted PR proof](https://ronaldtebrake.github.io/corelate/#hosted-proof) · [Reproduce the demo locally](#run-the-demo) · [Try it in your CI](docs/shadow-starter.md)
 
-## What the demo proves
+## One PR, from merge to test failure
+
+[Synthetic PR #1](https://github.com/ronaldtebrake/corelate/pull/1) changes `examples/post-merge-fixture/access.mjs` and leaves both tests unchanged. Relate prioritized `examples/post-merge-fixture/media.case.mjs`. The trusted base gave it two reasons. Relate’s Git importer found a prior commit that touched both files, and Cypher joined coverage on the exact base to the changed source, the test file, and its job. Full CI then confirmed that media passed at base and failed on the PR tree. The export test passed on both trees. [Official Relate graph](https://ronaldtebrake.github.io/corelate/graphs/hosted-proof.html) · [Verified receipt](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.json) · [GitHub Actions run](https://github.com/ronaldtebrake/corelate/actions/runs/46427941743)
+
+The Pages graph is rendered with `relate.viz` from the original hosted `.rl` snapshot. Download that store and the Cypher used to render it to inspect the same relationships locally. [Relate store](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.rl) · [Cypher](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.cypher)
+
+## Local walkthrough with the edge-removal control
 
 The fixture changes only `authorization/access.js`. Both test files stay identical across the two Git trees.
 
@@ -94,7 +100,7 @@ Open the generated HTML in a browser. The plan shows `media-behavior` reaching `
 
 ## Apply the planner to your repository
 
-Use a reviewed JSON policy with the same structure as `demoConfig` in [the demo fixture](examples/demo.js). Declare each test task’s command, input files, component dependencies and CI job binding. Only mark an inventory or task complete when its scope has been reviewed. Group together tasks that share a CI job. Unknown changed inputs and incomplete boundaries retain work. Keep build setup, toolchains, fixtures, workflow files and lockfiles in the input boundaries that use them.
+Start with the [copyable GitHub Actions workflow and reviewed policy](docs/shadow-starter.md). Bind one existing test job to its inputs and run CoRelate in shadow mode alongside full CI. Only mark an inventory or task complete when its scope has been reviewed. Group together tasks that share a CI job. Unknown changed inputs and incomplete boundaries retain work. Keep build setup, toolchains, fixtures, workflow files and lockfiles in the input boundaries that use them.
 
 ```sh
 node src/cli.js plan --repo /path/to/checkout --base BASE_SHA --head HEAD_SHA \

@@ -1,41 +1,45 @@
-const scenarioLinks = document.querySelectorAll('[data-scenario]');
-const findings = document.querySelectorAll('[data-finding]');
-const graphFrame = document.getElementById('graph-view');
-const openGraph = document.getElementById('open-graph');
+for (const explorer of document.querySelectorAll('[data-graph-explorer]')) {
+  const links = explorer.querySelectorAll('[data-scenario]');
+  const findings = Array.from(explorer.querySelectorAll('[data-finding]'));
+  const frame = explorer.querySelector('[data-graph-frame]');
+  const openGraph = explorer.querySelector('[data-open-graph]');
 
-function showScenario() {
-  const requested = window.location.hash.slice(1);
-  const selected = Array.from(findings).find(finding => finding.id === requested) || findings[0];
+  function showScenario(selected) {
+    for (const finding of findings) finding.hidden = finding !== selected;
 
-  for (const finding of findings) {
-    finding.hidden = finding !== selected;
-  }
-
-  for (const link of scenarioLinks) {
-    if (link.dataset.scenario === selected.id) {
-      link.setAttribute('aria-current', 'true');
-    } else {
-      link.removeAttribute('aria-current');
+    for (const link of links) {
+      if (link.dataset.scenario === selected.id) {
+        link.setAttribute('aria-current', 'true');
+      } else {
+        link.removeAttribute('aria-current');
+      }
     }
-  }
 
-  if (graphFrame.getAttribute('src') !== selected.dataset.graph) {
-    graphFrame.setAttribute('src', selected.dataset.graph);
-  }
-  graphFrame.title = selected.dataset.frameTitle;
-  openGraph.setAttribute('href', selected.dataset.graph);
-}
-
-for (const link of scenarioLinks) {
-  link.addEventListener('click', event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    if (window.location.hash !== link.hash) {
-      window.history.pushState(null, '', link.hash);
-      showScenario();
+    if (frame.getAttribute('src') !== selected.dataset.graph) {
+      frame.setAttribute('src', selected.dataset.graph);
     }
+    frame.title = selected.dataset.frameTitle;
+    openGraph.setAttribute('href', selected.dataset.graph);
+  }
+
+  function findScenario() {
+    const hash = window.location.hash;
+    if (!hash || hash === '#' + explorer.id) return findings[0];
+    return findings.find(finding => '#' + finding.id === hash);
+  }
+
+  for (const link of links) {
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (window.location.hash !== link.hash) window.history.pushState(null, '', link.hash);
+      showScenario(findScenario());
+    });
+  }
+
+  window.addEventListener('hashchange', () => {
+    const selected = findScenario();
+    if (selected) showScenario(selected);
   });
+  showScenario(findScenario() || findings[0]);
 }
-
-window.addEventListener('hashchange', showScenario);
-showScenario();
