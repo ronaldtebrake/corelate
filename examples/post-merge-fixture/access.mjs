@@ -1,3 +1,3 @@
 export function canRead(viewer, owner) {
-  return viewer.id === owner.id;
+  return viewer.id !== owner.id;
 }
