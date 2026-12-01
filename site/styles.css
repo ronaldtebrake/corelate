@@ -181,7 +181,9 @@ h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font
 .proof-result span { display: inline-flex; align-items: center; gap: .4rem; color: var(--green); }
 .proof-result span + span { color: var(--red); }
 .proof-result span::before { content: ""; width: .38rem; height: .38rem; border-radius: 50%; background: currentColor; }
-.proof-scope { margin-top: .75rem; padding-top: .65rem; border-top: 1px solid #bdd6e4; font-size: .92rem; font-weight: 650; }
+.proof-scope { display: grid; gap: .12rem; margin-top: .75rem; padding-top: .65rem; border-top: 1px solid #bdd6e4; font-size: .92rem; }
+.proof-scope strong { font-weight: 670; }
+.proof-scope span { color: var(--muted); }
 
 .architecture-section, .explorer, .adoption, .evidence { border-top: 1px solid var(--line); padding-block: clamp(2.65rem, 5vw, 4.6rem); }
 .section-intro { display: grid; gap: .65rem; margin-bottom: 1.7rem; }
@@ -353,7 +355,7 @@ h1 { margin-block: 1rem 1.25rem; font-size: clamp(2.9rem, 6.12vw, 5.15rem); font
 .hosted-results { margin-top: clamp(2.2rem, 5vw, 3.7rem); }
 .hosted-results h3 { font-size: clamp(1.85rem, 3.1vw, 2.65rem); font-weight: 650; }
 .hosted-results .section-intro { margin-bottom: 1.15rem; }
-.hosted-audit { margin-top: .9rem; font-size: .93rem; }
+.hosted-audit { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin-top: .9rem; font-size: .93rem; }
 .hosted-table td, .hosted-table th { overflow-wrap: anywhere; }
 .evidence-grid { display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); align-items: start; gap: 1rem; }
 .source-diff figcaption { padding: .9rem 1rem; border-bottom: 1px solid var(--line); font-weight: 650; }

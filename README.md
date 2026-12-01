@@ -1,12 +1,16 @@
 # CoRelate
 
-**See why an unchanged test should run.** A pull request can break a test without changing its file. CoRelate reads the Git diff and uses Relate to show the evidence connecting a changed file to an exact test and its CI job. It produces an advisory plan while full CI runs independently.
+**Save CI time by running the tests a change needs.** CI maintainers need to know which jobs a pull request affects, including tests whose files never changed. CoRelate uses RelateDB (Relate by Neo4j) to connect the Git diff to exact tests and their CI jobs. The prototype recommends what to prioritize in shadow mode while full CI measures whether the plan kept the failures.
 
-[How it works](#how-it-works) · [Hosted proof](#hosted-proof) · [SDLC](#sdlc) · [Explore the graph](https://ronaldtebrake.github.io/corelate/#hosted-proof)
+[Open the live demo](https://ronaldtebrake.github.io/corelate/#hosted-proof) · [Run the proof locally](#inspect-the-hosted-proof-locally) · [How it uses Relate](#how-it-works) · [Adopt in CI](#sdlc)
+
+## Use case
+
+On the public synthetic PR, one changed file broke an unchanged test. Relate connected the change to that test in two ways. The test covered the file on the exact CI base, and a prior commit touched both files. The shadow plan prioritized one of two jobs. Full CI ran both and confirmed the prioritized test was the one that failed. [Follow both paths in the official graph](https://ronaldtebrake.github.io/corelate/#hosted-graph)
 
 ## Inspect the hosted proof locally
 
-Use Node.js 22 or newer, npm, and Git. The pinned Relate SDK requires glibc 2.39 or newer on Linux x64. Ubuntu 24.04 meets that requirement.
+Use Node.js 22, npm, and Git. GitHub Actions checks the command on Ubuntu 24.04 and macOS with Apple silicon. The pinned Relate SDK requires glibc 2.39 or newer on Linux x64. On older Linux installations, use Ubuntu 24.04 or open the [no-install graph walkthrough](https://ronaldtebrake.github.io/corelate/#hosted-graph).
 
 ```sh
 git clone https://github.com/ronaldtebrake/corelate.git
@@ -15,13 +19,17 @@ npm ci
 node examples/inspect-hosted-proof.js
 ```
 
-The inspector verifies the original CI store against the checked-in receipt, then opens it read-only with the Relate JavaScript SDK. It prints the exact PR base and CI merge tree, the selected test and job, the prior co-change commit, the observed base coverage, and the independent CI outcomes. The unpacked graph is saved to a new `.corelate/hosted-proof-*/graph.rl` path, printed by the command. [Checked-in receipt](examples/hosted-proof/receipt.json)
+Look for `"query_rows": 1`, the exact test `examples/post-merge-fixture/media.case.mjs` at line 5, and the `media` job. Under `relate_paths`, `MATCHED_COVERAGE` explains what the test exercised and `CO_CHANGED` links the files through Git history. `recorded_ci_outcomes` shows the independent CI results. This command queries the original hosted graph through the Relate JavaScript SDK. The [local control demo](#run-the-demo) builds a fresh graph on a separate fixture.
 
 ## How it works
 
 1. **Collect evidence at the base.** The synthetic fixture records per-test Node V8 coverage in a normalized receipt. Relate’s first-party `git-to-graph` importer adds `CO_CHANGED` file relationships and `TOUCHED` edges from the supporting commits. The hosted PR uses a verified artifact from its exact base and execution variant. [Base evidence workflow](.github/workflows/base-evidence.yml)
-2. **Query the change in Relate.** CoRelate binds the runner’s test paths to CI jobs and uses the embedded `@relate/relate` JavaScript SDK to join changed files, observed base coverage, exact test files, and their jobs with parameterized Cypher. The file-level match retains the source lines observed at base. The CLI saves each graph in a single Relate `.rl` file so reviewers can reopen the same snapshot locally or in another runner. [Graph queries](src/trial-worker.js)
+2. **Query the change in Relate.** CoRelate binds the runner’s test paths to CI jobs and uses the embedded `@relate/relate` JavaScript SDK to join changed files, observed base coverage, exact test files, and their jobs with parameterized Cypher. The file-level match retains the source lines observed at base. [Planner queries](src/trial-worker.js) · [Proof query](examples/hosted-proof/proof.cypher)
 3. **Review and verify.** The plan gives reasons to prioritize tests and records where evidence is missing. Relate’s official `relate.viz` renders the public proof directly from the original CI store. A separate CI job ran both synthetic tests at base and at the exact tested merge tree to check the recommendation. [Official graph renderer](examples/render-hosted-proof.py)
+
+## Where the graph lives
+
+**Relate mode is single file.** Each plan persists a `.rl` database so CI can pass the exact graph to another job and a reviewer can open it later without a database service. The original CI store is checked in as [`examples/hosted-proof/trial-store.gz`](examples/hosted-proof/trial-store.gz), with its hash and revision details in the [receipt](examples/hosted-proof/receipt.json). The proof command verifies and unpacks it to the printed `.corelate/hosted-proof-*/graph.rl` path. The live demo also serves the [unpacked `.rl` store](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.rl).
 
 ## Hosted proof
 
@@ -33,6 +41,33 @@ The inspector verifies the original CI store against the checked-in receipt, the
 | `export.case.mjs` | Propose omitting | Pass | Pass |
 
 [Inspect the official Relate graph](https://ronaldtebrake.github.io/corelate/graphs/hosted-proof.html) · [Download the Relate store](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.rl) · [Download the Cypher](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.cypher) · [Read the receipt](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.json) · [Open the GitHub Actions run](https://github.com/ronaldtebrake/corelate/actions/runs/46427941743)
+
+<details>
+<summary>Rerun the tests on the exact GitHub Actions trees</summary>
+
+Run this from the cloned repository with Git, Node.js, and `tar`. It fetches the CI merge and extracts the fixture from both trees to a temporary directory. Expect base media and both export runs to pass. The merge media run should show the owner-read assertion failure.
+
+```sh
+(
+  set -eu
+  base=fe4d282817d0e9c1923f4514b892f3a8a7051402
+  merge=76cc5655f956dacb8fb4cda07af0a90efeb48716
+  git fetch --no-tags https://github.com/ronaldtebrake/corelate.git "$merge"
+  verify_dir=$(mktemp -d)
+  fixture=examples/post-merge-fixture
+  for tree in "$base" "$merge"; do
+    mkdir "$verify_dir/$tree"
+    git archive "$tree" "$fixture" | tar -x -C "$verify_dir/$tree"
+  done
+  node --test --test-reporter=tap "$verify_dir/$base/$fixture/media.case.mjs" "$verify_dir/$base/$fixture/export.case.mjs"
+  node --test --test-reporter=tap "$verify_dir/$merge/$fixture/export.case.mjs"
+  node --test --test-reporter=tap "$verify_dir/$merge/$fixture/media.case.mjs"
+)
+```
+
+The final command exits with status 1 when it reproduces the failure. Compare the assertion in its output with the hosted run.
+
+</details>
 
 ## SDLC
 

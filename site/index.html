@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="See how CoRelate uses an embedded Relate graph to explain which tests a pull request should prioritize, then verify the recommendation in CI.">
+  <meta name="description" content="Save CI time by focusing on the tests each change needs. See how CoRelate uses RelateDB to recommend exact test jobs and checks the plan against full CI.">
   <meta name="theme-color" content="#f8fbfd">
-  <title>CoRelate · From a change to a test</title>
+  <title>CoRelate · Targeted testing with RelateDB</title>
   <link rel="stylesheet" href="styles.css">
   <script src="explorer.js" defer></script>
 </head>
@@ -29,11 +29,11 @@
     <section class="container hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow">Relate by Neo4j hackathon</p>
-        <h1 id="hero-title">Find the tests a change can affect.</h1>
-        <p class="lead">A one-line change can break a test whose file never changed. CoRelate uses Relate to show which tests to prioritize and why, while full CI checks the result.</p>
+        <h1 id="hero-title">Run only the tests your change needs.</h1>
+        <p class="lead">Save CI time by focusing each pull request on the tests its changes can affect. CoRelate uses RelateDB to connect changed files to exact test jobs and explain each recommendation.</p>
         <div class="actions">
-          <a class="button button-primary" href="#how-it-works">See how Relate powers it</a>
-          <a class="button button-secondary" href="#hosted-proof">Inspect the hosted proof</a>
+          <a class="button button-primary" href="#hosted-proof">See the hosted proof</a>
+          <a class="button button-secondary" href="#how-it-works">See how Relate powers it</a>
         </div>
       </div>
 
@@ -51,7 +51,7 @@
           </dl>
         </div>
         <p class="proof-result"><span>Test passes on base</span><span>Test fails on CI merge</span></p>
-        <p class="proof-scope">1 of 2 prioritized. Both ran.</p>
+        <p class="proof-scope"><strong>1 of 2 test jobs prioritized.</strong><span>One proposed omission. Full CI ran both tests.</span></p>
       </div>
     </section>
 
@@ -108,8 +108,8 @@
 
     <section class="container explorer hosted-proof" id="hosted-proof" aria-labelledby="hosted-title" data-graph-explorer>
       <div class="section-intro">
-        <h2 id="hosted-title">Follow the proof on GitHub Actions</h2>
-        <p>On synthetic <a href="https://github.com/ronaldtebrake/corelate/pull/1">PR #1</a>, the shadow plan reused evidence from the exact base of the tested merge. A separate CI job then ran both tests.</p>
+        <h2 id="hosted-title">A smaller test plan, checked by CI</h2>
+        <p>On synthetic <a href="https://github.com/ronaldtebrake/corelate/pull/1">PR #1</a>, CoRelate used the exact base to prioritize the unchanged media test and propose omitting export. A separate GitHub Actions job ran both tests to check the recommendation.</p>
       </div>
 
       <ol class="proof-timeline" aria-label="Hosted proof sequence">
@@ -190,8 +190,8 @@
 
       <div class="hosted-results" id="hosted-results">
         <div class="section-intro">
-          <h3>1 of 2 prioritized. Both ran.</h3>
-          <p>The unchanged media test passed on the base and failed on the CI merge. The export test passed on both.</p>
+          <h3>One test prioritized, both verified</h3>
+          <p>Media passed on the base and failed on the CI merge. Export passed on both. The shadow plan recorded one proposed omission and the independent CI job ran both tests.</p>
         </div>
 
         <div class="evidence-grid">
@@ -212,7 +212,10 @@
             </table>
           </div>
         </div>
-        <p class="hosted-audit"><a href="https://github.com/ronaldtebrake/corelate/actions/runs/46428569676">Open the audit workflow run</a></p>
+        <div class="hosted-audit">
+          <a href="https://github.com/ronaldtebrake/corelate/actions/runs/46428569676">Open the audit workflow run</a>
+          <a href="https://github.com/ronaldtebrake/corelate#inspect-the-hosted-proof-locally">Run the graph proof from a clean clone</a>
+        </div>
       </div>
     </section>
 
