@@ -5,6 +5,7 @@ __pycache__/
 .corelate/
 *.rl
 *.rl.*
+!examples/relate-repository-proof/graph.rl.gz
 build/
 dist/
 node_modules/

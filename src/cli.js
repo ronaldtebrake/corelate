@@ -7,7 +7,7 @@ import { compare } from './validation.js';
 
 const help = `CoRelate: inspectable shadow planning. Never executes test commands.
   inspect  --repo PATH [--revision HEAD]
-  plan     --repo PATH --base REV [--head HEAD] --config FILE --output NEW_DIRECTORY
+  plan     --repo PATH --base REV [--head HEAD] --config FILE --output NEW_DIRECTORY [--turbo-trace FILE]
   explain  --snapshot DIRECTORY --task ID
   check    --snapshot DIRECTORY --expect FILE
   validate --snapshot DIRECTORY --results FILE
@@ -22,7 +22,7 @@ Snapshots include plan.json, graph.rl, graph.json, report.html and checksums.
 `;
 try {
   const { values: args, positionals } = parseArgs({ allowPositionals: true, options: Object.fromEntries([
-    'repo', 'revision', 'base', 'head', 'config', 'output', 'budget', 'snapshot', 'task', 'expect', 'results', 'relate', 'max-commits', 'jobs', 'anchors', 'history', 'mirror', 'python', 'dependencies', 'base-traces', 'playwright-trace', 'trace-receipt'
+    'repo', 'revision', 'base', 'head', 'config', 'output', 'budget', 'snapshot', 'task', 'expect', 'results', 'relate', 'max-commits', 'jobs', 'anchors', 'history', 'mirror', 'python', 'dependencies', 'base-traces', 'playwright-trace', 'trace-receipt', 'turbo-trace'
   ].map(name => [name, { type: 'string' }]).concat([['help', { type: 'boolean', short: 'h' }]])) });
   const command = positionals[0];
   const required = (...names) => { for (const name of names) if (!args[name]) throw new Error(`--${name} is required`); };
@@ -31,7 +31,9 @@ try {
   else if (command === 'inspect') result = inspect(args.repo ?? '.', args.revision ?? 'HEAD');
   else if (command === 'plan') {
     required('base', 'config', 'output');
-    result = plan({ repo: args.repo ?? '.', base: args.base, head: args.head, config: readJSON(args.config), output: args.output, budget: args.budget === undefined ? 100000 : Number(args.budget) });
+    result = plan({ repo: args.repo ?? '.', base: args.base, head: args.head, config: readJSON(args.config), output: args.output,
+      budget: args.budget === undefined ? 100000 : Number(args.budget),
+      turboTrace: args['turbo-trace'] === undefined ? undefined : readJSON(args['turbo-trace']) });
   } else if (command === 'enrich') {
     required('output');
     const { enrich } = await import('./enrich.js');

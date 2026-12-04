@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00.420 --> 00:02.686
+Every pull request has a simple question.
+
+00:03.250 --> 00:05.718
+Which tests does this change actually need?
+
+00:06.239 --> 00:09.005
+When CI runs the same suite for every change,
+
+00:09.005 --> 00:12.037
+teams spend runner time on work they might be able to skip.
+
+00:12.783 --> 00:15.464
+CoRelate turns that question into a graph query.
+
+00:15.932 --> 00:19.549
+It records files, workspace dependencies, and test package bindings
+
+00:19.549 --> 00:23.039
+in RelateDB for the exact base and tested merge.
+
+00:23.486 --> 00:25.762
+Our JavaScript planner supplies the Git diff
+
+00:25.762 --> 00:28.560
+and asks which test packages can reach a changed file.
+
+00:29.194 --> 00:32.407
+Here's the result on Relate's own pull request #1151.
+
+00:32.928 --> 00:36.534
+This Rust CI shard normally tests 25 packages.
+
+00:36.939 --> 00:38.290
+The graph selects ten.
+
+00:38.883 --> 00:43.383
+Follow the green executor package through its test inputs to degree_count.rs.
+
+00:43.820 --> 00:44.798
+That file changed.
+
+00:45.266 --> 00:48.426
+Relate shows the exact path that puts executor in the plan.
+
+00:49.094 --> 00:51.349
+Now open omissions and select Markdown.
+
+00:51.754 --> 00:54.339
+The graph follows Markdown through Core and Model.
+
+00:54.775 --> 00:58.903
+Relate checked 126 recorded file inputs on each revision.
+
+00:59.328 --> 01:02.488
+Zero of the 14 changed files are in those inputs.
+
+01:05.934 --> 01:08.881
+Every purple package has its own inspectable path.
+
+01:11.650 --> 01:16.299
+That gives CI a proposed Nextest plan that keeps ten test packages and omits fifteen,
+
+01:16.299 --> 01:18.906
+while keeping the build and doctests.
+
+01:19.342 --> 01:21.852
+Review it in shadow mode alongside full CI.
+
+01:22.278 --> 01:25.203
+Open the saved Relate graph and follow the evidence yourself.

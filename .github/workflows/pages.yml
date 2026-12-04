@@ -56,6 +56,8 @@ jobs:
           mkdir -p "$output/graphs" "$output/evidence"
           cp -R site/. "$output/"
           python examples/render-hosted-proof.py examples/hosted-proof "$output"
+          python examples/render-relate-pilot.py site/evidence/relate-pilot-1151.json "$output/graphs/relate-pilot-1151.html"
+          python examples/render-repository-explorer.py "$output"
           cp "$demo/selection.json" "$output/evidence/selection.json"
           python examples/render-demo-graph.py "$demo/plan/graph.rl" "$output/graphs/relate-plan.html"
           python examples/render-demo-graph.py "$demo/plan-without-authorization-edge/graph.rl" "$output/graphs/relate-control.html"

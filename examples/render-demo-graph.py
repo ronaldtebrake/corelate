@@ -22,6 +22,11 @@ MATCH tested = (commit)-[:TOUCHED]->(previous)
 RETURN evidence, changed, tested
 """
 
+TURBO_QUERY = """
+MATCH evidence = (:Fact {kind:'task'})-[:DEPENDS_ON]->(:Fact)-[:TURBO_AFFECTED_BY]->(:Fact)
+RETURN evidence
+"""
+
 PLAN_CAPTIONS = {
     "authorization/access.js": "Change",
     "media-behavior": "Media task",
@@ -48,22 +53,40 @@ def style_plan(graph):
             edge.width = 3
 
 
+def style_turbo(graph):
+    graph.color_nodes(property="kind", colors={"file": "#a3dbcf", "task": "#b4d2ef"})
+    for node in graph.nodes:
+        node.caption_size = 2
+        node.size = 57
+    for edge in graph.relationships:
+        if edge.properties["type"] == "TURBO_AFFECTED_BY":
+            edge.caption = "Turbo source evidence"
+            edge.color = "#4e5596"
+            edge.width = 3
+        else:
+            edge.caption = "reviewed test input"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("store", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--history", action="store_true", help="read the optional native history trial store")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--history", action="store_true", help="read the optional native history trial store")
+    mode.add_argument("--turbo", action="store_true", help="show imported Turbo evidence and its task bindings")
     args = parser.parse_args()
-    query = HISTORY_QUERY if args.history else PLAN_QUERY
+    query = TURBO_QUERY if args.turbo else HISTORY_QUERY if args.history else PLAN_QUERY
     captions = {"File": "repo_path", "CodeFile": "path", "TrialJob": "id", "Commit": "sha"}
     with relate.connect(str(args.store), read_only=True) as database:
         graph = to_visualization_graph(database.execute(query), node_caption=captions)
-        if not args.history:
+        if args.turbo:
+            style_turbo(graph)
+        elif not args.history:
             style_plan(graph)
         html = render_html(
             graph,
             layout=Layout.HIERARCHICAL,
-            layout_options={"direction": Direction.DOWN},
+            layout_options={"direction": Direction.RIGHT if args.turbo else Direction.DOWN},
             height="100vh",
             fit=True,
             theme="light",

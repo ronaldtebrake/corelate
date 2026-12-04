@@ -1,12 +1,32 @@
 # CoRelate
 
-**Save CI time by running the tests a change needs.** CI maintainers need to know which jobs a pull request affects, including tests whose files never changed. CoRelate uses RelateDB (Relate by Neo4j) to connect the Git diff to exact tests and their CI jobs. The prototype recommends what to prioritize in shadow mode while full CI measures whether the plan kept the failures.
+**Save CI time by running the tests each pull request needs.** CoRelate uses Relate by Neo4j to connect code changes to affected tests and explain what CI can skip. The prototype runs in shadow mode so maintainers can review those decisions alongside full CI.
 
-[Open the live demo](https://ronaldtebrake.github.io/corelate/#hosted-proof) · [Run the proof locally](#inspect-the-hosted-proof-locally) · [How it uses Relate](#how-it-works) · [Adopt in CI](#sdlc)
+[Watch the 89-second demo](https://ronaldtebrake.github.io/corelate/#judge-demo) · [Explore the Relate repository pilot](#explore-the-relate-repository) · [Run the hosted proof locally](#inspect-the-hosted-proof-locally) · [Adopt in CI](#sdlc)
 
 ## Use case
 
-On the public synthetic PR, one changed file broke an unchanged test. Relate connected the change to that test in two ways. The test covered the file on the exact CI base, and a prior commit touched both files. The shadow plan prioritized one of two jobs. Full CI ran both and confirmed the prioritized test was the one that failed. [Follow both paths in the official graph](https://ronaldtebrake.github.io/corelate/#hosted-graph)
+Running every test on every pull request consumes runner time, even when a change touches one part of the codebase. CoRelate gives CI maintainers a proposed test plan they can inspect down to the dependency path behind each decision.
+
+## Explore the Relate repository
+
+The [repository explorer](https://ronaldtebrake.github.io/corelate/repository.html) opens on the exact CI diff for [Relate PR #1151](https://github.com/relatedb/relate/pull/1151). Start with **Why run executor?** to see a path to the changed `degree_count.rs`. Then turn on **Omissions (15)** and click any purple package. Relate highlights its recorded dependencies in the same graph and shows how many of the 14 changed files it reached on the base and tested merge. For example, `relate-markdown` reaches `relate-core` and `relate-model` and zero changed files. Download the `.rl` store and Cypher queries to replay the same decision.
+
+For the Rust light shard, the shadow plan selects **10 of 25 test packages**. The Rust pilot derives reviewed package relationships from Cargo and test membership from the original CI configuration. Relate found paths through those relationships to the changed executor code. All four modeled CI jobs stayed in the plan. The proposal keeps the original Cargo package flags and separate doctest command. Measuring runner time requires executing the full and narrowed commands under the same CI conditions. [Pilot decisions and evidence](site/evidence/relate-pilot-1151.json) · [Exact CI configuration](https://github.com/relatedb/relate/blob/f40e47c73d457a04549df55226702480e694e254/.sonic/ci.yml#L187-L230)
+
+Build the explorer locally with the Python packages used for the official graph renderer. Open `repository.html` in the generated directory.
+
+```sh
+npm ci
+python3.11 -m venv .venv
+.venv/bin/python -m pip install 'relate-db==1.4.0' 'neo4j-viz==1.14.0'
+preview_dir=$(mktemp -d)
+cp -R site/. "$preview_dir/"
+.venv/bin/python examples/render-repository-explorer.py "$preview_dir"
+node examples/inspect-relate-repository.js "$preview_dir/evidence/repository-1151.rl"
+```
+
+The last command uses the Relate JavaScript SDK to recover the 14 changed paths from the stored revisions and query the executor and markdown test decisions. It reports a path for executor on both revisions and no path for markdown on either revision. Pass another task ID after the `.rl` path to inspect it.
 
 ## Inspect the hosted proof locally
 
@@ -23,13 +43,25 @@ Look for `"query_rows": 1`, the exact test `examples/post-merge-fixture/media.ca
 
 ## How it works
 
-1. **Collect evidence at the base.** The synthetic fixture records per-test Node V8 coverage in a normalized receipt. Relate’s first-party `git-to-graph` importer adds `CO_CHANGED` file relationships and `TOUCHED` edges from the supporting commits. The hosted PR uses a verified artifact from its exact base and execution variant. [Base evidence workflow](.github/workflows/base-evidence.yml)
-2. **Query the change in Relate.** CoRelate binds the runner’s test paths to CI jobs and uses the embedded `@relate/relate` JavaScript SDK to join changed files, observed base coverage, exact test files, and their jobs with parameterized Cypher. The file-level match retains the source lines observed at base. [Planner queries](src/trial-worker.js) · [Proof query](examples/hosted-proof/proof.cypher)
-3. **Review and verify.** The plan gives reasons to prioritize tests and records where evidence is missing. Relate’s official `relate.viz` renders the public proof directly from the original CI store. A separate CI job ran both synthetic tests at base and at the exact tested merge tree to check the recommendation. [Official graph renderer](examples/render-hosted-proof.py)
+1. **Distill repository evidence before selection.** CoRelate prepares revision-specific file inventories, dependency relationships, and CI task bindings. The hosted control also captures per-test Node V8 coverage and Git history at the exact base and execution variant. CI can prepare and reuse those receipts separately from the PR decision. [Source ingestion](docs/source-ingestion.md) · [Base evidence workflow](.github/workflows/base-evidence.yml)
+2. **Query impact in Relate.** For the PR decision, CoRelate supplies the Git change and queries only Relate through its embedded JavaScript SDK. The query follows stored paths from changed files to affected test tasks. When a coverage receipt is available, the graph preserves which base lines a test exercised. [Planner traversal](src/store.js) · [Hosted control query](examples/hosted-proof/proof.cypher)
+3. **Review and verify.** Maintainers inspect why a task was retained or proposed for omission. The official `relate.viz` renderer uses the saved Relate graph. Full CI runs alongside the shadow plan so maintainers can compare outcomes and later measure runner time. [Official graph renderer for the hosted control](examples/render-hosted-proof.py)
+
+```mermaid
+flowchart LR
+    Policy["Pinned Git file inventories<br/>Reviewed dependencies and CI task bindings"] -->|DEPENDS_ON| Store["Relate .rl store"]
+    Turbo["Optional Turborepo static analysis<br/>turbo trace affected --json"] --> Import["Validate commit, tree, receipt digest and file paths"]
+    Import -->|TURBO_AFFECTED_BY| Store
+    Diff["Changed paths in the PR diff"] --> Query["CoRelate queries Relate with the JavaScript SDK"]
+    Store --> Query
+    Query --> Result["Shadow run and omit plan<br/>Official Relate graph"]
+```
+
+**Where Turborepo fits.** A separate capture can run the experimental `turbo trace affected` command against pinned Git trees. Turbo follows static imports and references. CoRelate imports supported test-file-to-changed-file pairs as `TURBO_AFFECTED_BY` edges, then uses Relate to connect those files to tasks with matching reviewed inputs. An imported link can add a reason to run a task. Omissions depend on reviewed dependency boundaries, and full CI is the baseline for reviewing them. The PR #1151 film and explorer use Git, reviewed Cargo dependencies, and CI package bindings. The Turbo import is demonstrated separately in the [two-test fixture](examples/demo-turbo.js). [Capture and import guide](docs/source-ingestion.md#optional-turborepo-evidence) · [Turborepo trace reference](https://turborepo.dev/docs/reference/trace)
 
 ## Where the graph lives
 
-**Relate mode is single file.** Each plan persists a `.rl` database so CI can pass the exact graph to another job and a reviewer can open it later without a database service. The original CI store is checked in as [`examples/hosted-proof/trial-store.gz`](examples/hosted-proof/trial-store.gz), with its hash and revision details in the [receipt](examples/hosted-proof/receipt.json). The proof command verifies and unpacks it to the printed `.corelate/hosted-proof-*/graph.rl` path. The live demo also serves the [unpacked `.rl` store](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.rl).
+**Relate mode is single file.** Each plan persists a `.rl` database so CI can pass the exact graph between jobs and a reviewer can open it without a database service. The repository explorer offers the full Rust pilot store and its queries. For the hosted control, use the [compressed store](examples/hosted-proof/trial-store.gz), its [receipt](examples/hosted-proof/receipt.json), and the [replay query](examples/hosted-proof/proof.cypher). The proof command verifies and unpacks the store to the printed `.corelate/hosted-proof-*/graph.rl` path. The live control also serves the [unpacked `.rl` store](https://ronaldtebrake.github.io/corelate/evidence/hosted-proof.rl).
 
 ## Hosted proof
 
@@ -117,8 +149,25 @@ Open `$render_dir/graphs/hosted-proof.html`. The original store, Cypher, and rec
 
 </details>
 
-## Project tools
+## Work with an existing repository
 
-The planner uses Node.js, Git, and Relate’s embedded JavaScript SDK. The hosted proof uses GitHub Actions, Node’s test runner and V8 coverage, and Relate’s first-party Git importer. GitHub Pages serves the evidence generated with Relate’s official Python visualization API and `neo4j-viz`. OpenAI Codex assisted planning, implementation, testing, and documentation. Planning and proof inspection run locally without a model call or API key.
+Use the [starter workflow and policy](docs/shadow-starter.md) to review one CI lane. Sample policies describe which files feed each task and which tasks run together. Include shared setup, configuration, CI definitions, lockfiles, and other common inputs. Keep the existing checks required while you review the report.
 
-Run `npm test` to verify the project. The suite uses `zip` and `unzip` for its synthetic Playwright trace fixture.
+To inspect the disposable CoRelate plan from [Run the demo](#run-the-demo), use the same `demo_dir`:
+
+```sh
+node src/cli.js explain --snapshot "$demo_dir/plan" --task media-behavior
+node src/cli.js verify --snapshot "$demo_dir/plan"
+node src/cli.js validate --snapshot "$demo_dir/plan" --results "$demo_dir/plan-evidence/results.json"
+```
+
+The report lists each decision and its graph path. For example, the reviewed path from `media-behavior` through the media and authorization components reaches the changed file. The export task has no path to that file. The verifier checks the snapshot files against their recorded checksums. The validation command compares the plan with whole-job results from the exact tested tree.
+
+To query the plan's Relate store directly, open it read-only with the [Relate CLI](https://relatedb.ai/docs/get-started/install/):
+
+```sh
+relate -d "$demo_dir/plan/graph.rl" --read-only --max-rows 0 --json \
+  -c 'MATCH (task:Fact)-[dependency:DEPENDS_ON]->(input:Fact) WHERE task.kind="task" RETURN task.name, input.name, dependency.evidence'
+```
+
+Unknown changed inputs, incomplete inventories, and exhausted graph traversal budgets retain work. The validation command estimates potential savings using existing job durations and planning time. An end-to-end rollout needs its own runner time measurement. See the [verified prototype scope](docs/first-version.md).

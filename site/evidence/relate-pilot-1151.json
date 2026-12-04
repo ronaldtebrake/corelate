@@ -1,0 +1,321 @@
+{
+  "scope": "Local shadow plan for Nextest execution on the public upstream PR. The graph projection is a small extract; complete-plan decisions use both full revisions.",
+  "repository": "https://github.com/relatedb/relate",
+  "pull_request": "https://github.com/relatedb/relate/pull/1151",
+  "existing_ci_job": "https://github.com/relatedb/relate/actions/runs/46879685851/job/143455523984",
+  "base": {
+    "commit": "b833c0372c43f663d90790458355bbd819040c1e",
+    "tree": "cc7a6cec004f6218200cf4105b45cd6416a05f6d"
+  },
+  "tested_merge": {
+    "commit": "f40e47c73d457a04549df55226702480e694e254",
+    "tree": "f3c349c13f4c7ee9f725a9512ac701619acb99e4"
+  },
+  "changed_paths": [
+    "docs/adr/0755-morsel-antijoin-and-both-end-degree-folding.md",
+    "relate/relate-executor/src/exec/degree_count.rs",
+    "relate/relate-executor/src/exec/frontier/frontier_pair_tests.rs",
+    "relate/relate-executor/src/exec/join/csr_intersect.rs",
+    "relate/relate-executor/src/exec/join/mod.rs",
+    "relate/relate-executor/src/exec/kernels/chain_tally.rs",
+    "relate/relate-executor/src/exec/kernels/count_entry.rs",
+    "relate/relate-executor/src/exec/kernels/matcher.rs",
+    "relate/relate-executor/src/exec/kernels_tests/chain_count.rs",
+    "relate/relate-executor/src/exec/mod.rs",
+    "relate/relate-executor/src/exec/morsel_cross_filter.rs",
+    "relate/relate-executor/src/exec/morsel_pipeline.rs",
+    "relate/relate-executor/src/exec/morsel_pipeline_tests.rs",
+    "relate/relate-executor/src/graph/homogeneity.rs"
+  ],
+  "full_plan": {
+    "plan_sha256": "eb3243bfdb118d0bf08b4c5b8a351f49746c4236bfd0db1e2b8be6da4c1de15c",
+    "graph_json_sha256": "26609fb21f24e7270607126066188c6a4a77992fbae70e90ee6af72285d6b6f1",
+    "store_sha256": "dfdc0142baf0cd8915d11a3639383e7ac398024c9bb9678ce283d34d9370d05a",
+    "nodes": 9768,
+    "edges": 14581,
+    "queries": 151,
+    "traversal_complete": true
+  },
+  "stage": {
+    "name": "rust-light",
+    "source": "https://github.com/relatedb/relate/blob/f40e47c73d457a04549df55226702480e694e254/.sonic/ci.yml#L197",
+    "proposed_nextest": "cargo nextest run -p relate-engine-api -p relate-executor -p relate-model -p relate-parser -p relate-error -p relate-formatter -p relate-arrow -p relate-eggs -p relate-splitter -p relate-core -p relate-catalog -p relate-front -p relate-names -p relate-planner -p relate-ir -p relate-wire -p relate-fs-to-graph -p relate-git-to-graph -p relate-dungeon -p relate-ideas -p relate-ontology -p relate-markdown -p relate-feedback -p relate-test-support -p relate-graph-examples -E 'package(=relate-executor) | package(=relate-parser) | package(=relate-formatter) | package(=relate-eggs) | package(=relate-front) | package(=relate-fs-to-graph) | package(=relate-git-to-graph) | package(=relate-feedback) | package(=relate-test-support) | package(=relate-graph-examples)'",
+    "original_nextest": "cargo nextest run -p relate-engine-api -p relate-executor -p relate-model -p relate-parser -p relate-error -p relate-formatter -p relate-arrow -p relate-eggs -p relate-splitter -p relate-core -p relate-catalog -p relate-front -p relate-names -p relate-planner -p relate-ir -p relate-wire -p relate-fs-to-graph -p relate-git-to-graph -p relate-dungeon -p relate-ideas -p relate-ontology -p relate-markdown -p relate-feedback -p relate-test-support -p relate-graph-examples",
+    "keep": [
+      {
+        "package": "relate-executor",
+        "test_enabled_targets": 1
+      },
+      {
+        "package": "relate-parser",
+        "test_enabled_targets": 6
+      },
+      {
+        "package": "relate-formatter",
+        "test_enabled_targets": 1
+      },
+      {
+        "package": "relate-eggs",
+        "test_enabled_targets": 1
+      },
+      {
+        "package": "relate-front",
+        "test_enabled_targets": 1
+      },
+      {
+        "package": "relate-fs-to-graph",
+        "test_enabled_targets": 2
+      },
+      {
+        "package": "relate-git-to-graph",
+        "test_enabled_targets": 2
+      },
+      {
+        "package": "relate-feedback",
+        "test_enabled_targets": 1
+      },
+      {
+        "package": "relate-test-support",
+        "test_enabled_targets": 1
+      },
+      {
+        "package": "relate-graph-examples",
+        "test_enabled_targets": 2
+      }
+    ],
+    "omit": [
+      {
+        "package": "relate-engine-api",
+        "test_enabled_targets": 1,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-model",
+        "test_enabled_targets": 1,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-error",
+        "test_enabled_targets": 1,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-arrow",
+        "test_enabled_targets": 2,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-splitter",
+        "test_enabled_targets": 1,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-core",
+        "test_enabled_targets": 1,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-catalog",
+        "test_enabled_targets": 1,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-names",
+        "test_enabled_targets": 2,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-planner",
+        "test_enabled_targets": 4,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-ir",
+        "test_enabled_targets": 1,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-wire",
+        "test_enabled_targets": 1,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-dungeon",
+        "test_enabled_targets": 2,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-ideas",
+        "test_enabled_targets": 2,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-ontology",
+        "test_enabled_targets": 3,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      },
+      {
+        "package": "relate-markdown",
+        "test_enabled_targets": 1,
+        "changed_inputs_reached": {
+          "base": 0,
+          "merge": 0
+        }
+      }
+    ]
+  },
+  "source_example": {
+    "package": "relate-markdown",
+    "test": "doc::tests::renders_the_deterministic_frontmatter_order",
+    "path": "relate/relate-markdown/src/doc/tests.rs",
+    "line": 23,
+    "url": "https://github.com/relatedb/relate/blob/f40e47c73d457a04549df55226702480e694e254/relate/relate-markdown/src/doc/tests.rs#L23"
+  },
+  "graph_excerpt": {
+    "selected_task": "[\"head\",\"task\",\"rust-light--relate-executor\"]",
+    "omitted_task": "[\"head\",\"task\",\"rust-light--relate-markdown\"]",
+    "changed_files": [
+      "[\"head\",\"file\",\"relate/relate-executor/src/exec/degree_count.rs\"]"
+    ],
+    "nodes": [
+      {
+        "key": "[\"head\",\"component\",\"relate-core\"]",
+        "kind": "component",
+        "name": "relate-core",
+        "revision": "head",
+        "blob": "",
+        "mode": ""
+      },
+      {
+        "key": "[\"head\",\"component\",\"relate-markdown\"]",
+        "kind": "component",
+        "name": "relate-markdown",
+        "revision": "head",
+        "blob": "",
+        "mode": ""
+      },
+      {
+        "key": "[\"head\",\"component\",\"relate-model\"]",
+        "kind": "component",
+        "name": "relate-model",
+        "revision": "head",
+        "blob": "",
+        "mode": ""
+      },
+      {
+        "key": "[\"head\",\"component\",\"test-relate-executor\"]",
+        "kind": "component",
+        "name": "test-relate-executor",
+        "revision": "head",
+        "blob": "",
+        "mode": ""
+      },
+      {
+        "key": "[\"head\",\"component\",\"test-relate-markdown\"]",
+        "kind": "component",
+        "name": "test-relate-markdown",
+        "revision": "head",
+        "blob": "",
+        "mode": ""
+      },
+      {
+        "key": "[\"head\",\"file\",\"relate/relate-executor/src/exec/degree_count.rs\"]",
+        "kind": "file",
+        "name": "relate/relate-executor/src/exec/degree_count.rs",
+        "revision": "head",
+        "blob": "66cff44ec3f5d87b958d48df722e666ed391f823",
+        "mode": "100644"
+      },
+      {
+        "key": "[\"head\",\"task\",\"rust-light--relate-executor\"]",
+        "kind": "task",
+        "name": "rust-light--relate-executor",
+        "revision": "head",
+        "blob": "",
+        "mode": ""
+      },
+      {
+        "key": "[\"head\",\"task\",\"rust-light--relate-markdown\"]",
+        "kind": "task",
+        "name": "rust-light--relate-markdown",
+        "revision": "head",
+        "blob": "",
+        "mode": ""
+      }
+    ],
+    "edges": [
+      {
+        "source": "[\"head\",\"task\",\"rust-light--relate-markdown\"]",
+        "target": "[\"head\",\"component\",\"test-relate-markdown\"]",
+        "evidence": "reviewed-config:79d5e8fd884b5e23db5a61b035247c2c0c49a7182d46ac291fb3cf318a2b4a03#/tasks/rust-light--relate-markdown/components"
+      },
+      {
+        "source": "[\"head\",\"component\",\"test-relate-markdown\"]",
+        "target": "[\"head\",\"component\",\"relate-markdown\"]",
+        "evidence": "reviewed-config:79d5e8fd884b5e23db5a61b035247c2c0c49a7182d46ac291fb3cf318a2b4a03#/components/test-relate-markdown/depends_on"
+      },
+      {
+        "source": "[\"head\",\"component\",\"test-relate-executor\"]",
+        "target": "[\"head\",\"file\",\"relate/relate-executor/src/exec/degree_count.rs\"]",
+        "evidence": "reviewed-config:79d5e8fd884b5e23db5a61b035247c2c0c49a7182d46ac291fb3cf318a2b4a03#/components/test-relate-executor/inputs"
+      },
+      {
+        "source": "[\"head\",\"task\",\"rust-light--relate-executor\"]",
+        "target": "[\"head\",\"component\",\"test-relate-executor\"]",
+        "evidence": "reviewed-config:79d5e8fd884b5e23db5a61b035247c2c0c49a7182d46ac291fb3cf318a2b4a03#/tasks/rust-light--relate-executor/components"
+      },
+      {
+        "source": "[\"head\",\"component\",\"relate-core\"]",
+        "target": "[\"head\",\"component\",\"relate-model\"]",
+        "evidence": "reviewed-config:79d5e8fd884b5e23db5a61b035247c2c0c49a7182d46ac291fb3cf318a2b4a03#/components/relate-core/depends_on"
+      },
+      {
+        "source": "[\"head\",\"component\",\"relate-markdown\"]",
+        "target": "[\"head\",\"component\",\"relate-core\"]",
+        "evidence": "reviewed-config:79d5e8fd884b5e23db5a61b035247c2c0c49a7182d46ac291fb3cf318a2b4a03#/components/relate-markdown/depends_on"
+      }
+    ]
+  }
+}

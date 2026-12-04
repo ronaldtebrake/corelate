@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { checksum, digest, matches, validateConfig } from './config.js';
 import { inventory } from './inventory.js';
 import { markdown, html } from './report.js';
+import { turboTraceEvidence } from './turbo-trace.js';
 
 export const key = (revision, kind, name) => JSON.stringify([revision, kind, name]);
 export function facts(inventories, config) {
@@ -29,7 +30,7 @@ export function facts(inventories, config) {
   return { nodes, edges };
 }
 
-export function plan({ repo, base, head = 'HEAD', config, output, budget = 100000 }) {
+export function plan({ repo, base, head = 'HEAD', config, output, budget = 100000, turboTrace }) {
   const start = performance.now();
   config = validateConfig(config);
   if (!Number.isSafeInteger(budget) || budget < 0) throw new Error('budget must be a nonnegative integer');
@@ -37,12 +38,16 @@ export function plan({ repo, base, head = 'HEAD', config, output, budget = 10000
   const inventories = { base: inventory(repo, base), head: inventory(repo, head) };
   const changed = [...new Set([...Object.keys(inventories.base.files), ...Object.keys(inventories.head.files)])]
     .filter(p => JSON.stringify(inventories.base.files[p]) !== JSON.stringify(inventories.head.files[p])).sort();
+  const trace = turboTrace === undefined ? undefined : turboTraceEvidence(turboTrace, inventories, changed);
+  const turboEdges = trace?.edges.map(edge => ({
+    source: key('head', 'file', edge.test), target: key('head', 'file', edge.source), evidence: edge.evidence,
+  }));
   const graphFacts = facts(inventories, config);
   fs.mkdirSync(path.dirname(output), { recursive: true });
   const staging = fs.mkdtempSync(path.join(path.dirname(output), '.corelate-'));
   try {
     const seeds = Object.entries(inventories).flatMap(([revision, inv]) => changed.filter(p => Object.hasOwn(inv.files, p)).map(p => key(revision, 'file', p)));
-    writeJSON(path.join(staging, 'import.json'), { ...graphFacts, seeds, budget });
+    writeJSON(path.join(staging, 'import.json'), { ...graphFacts, seeds, budget, turboEdges });
     execFileSync(process.execPath, [fileURLToPath(new URL('./store-worker.js', import.meta.url)), path.resolve(staging)], { timeout: 300000, maxBuffer: 4 * 1024 * 1024 });
     const traversal = readJSON(path.join(staging, 'traversal.json'));
     const graph = readJSON(path.join(staging, 'graph.json'));
@@ -74,6 +79,9 @@ export function plan({ repo, base, head = 'HEAD', config, output, budget = 10000
         const k = key(revision, 'task', name);
         if (Object.hasOwn(traversal.paths, k)) reasons.push({ kind: 'dependency', revision, path: traversal.paths[k] });
       }
+      for (const tracePath of traversal.turboPaths[key('head', 'task', name)] ?? []) {
+        reasons.push({ kind: 'turbo_trace', revision: 'head', path: tracePath });
+      }
       tasks[name] = { ...task, decision: reasons.length ? 'run' : 'would_skip', reasons };
       if (!reasons.length) reasons.push({ kind: 'omission', message: 'no changed input reaches this task within the reviewed complete boundary' });
     }
@@ -100,6 +108,10 @@ export function plan({ repo, base, head = 'HEAD', config, output, budget = 10000
       inventory: Object.fromEntries(Object.entries(inventories).map(([r, inv]) => [r, Object.keys(inv.files).length])),
       graph: { ...traversal.counts, queries: traversal.queries, traversal_complete: traversal.complete },
       result_reuse: false, full_ci_required: true, analysis_seconds: Math.round((performance.now() - start) / 100) / 10 };
+    if (trace) {
+      result.turbo_trace = { ...trace.summary, matched_tasks: Object.keys(traversal.turboPaths).length };
+      writeJSON(path.join(staging, 'turbo-trace.json'), turboTrace);
+    }
     writeJSON(path.join(staging, 'plan.json'), result);
     writeJSON(path.join(staging, 'config.json'), config);
     fs.writeFileSync(path.join(staging, 'summary.md'), markdown(result));
@@ -130,6 +142,13 @@ export function verify(directory) {
   if (manifest.status !== 'ready' || !required.every(n => Object.hasOwn(manifest.files ?? {}, n))) throw new Error('snapshot manifest is incomplete');
   for (const [name, expected] of Object.entries(manifest.files)) {
     if (name === '.' || name === '..' || path.basename(name) !== name || checksum(fs.readFileSync(path.join(directory, name))) !== expected) throw new Error(`snapshot checksum mismatch: ${name}`);
+  }
+  if (manifest.kind === 'plan' || manifest.kind === undefined) {
+    const trace = readJSON(path.join(directory, 'plan.json')).turbo_trace;
+    if (trace && (!Object.hasOwn(manifest.files, 'turbo-trace.json') ||
+        digest(readJSON(path.join(directory, 'turbo-trace.json'))) !== trace.receipt_digest)) {
+      throw new Error('snapshot Turbo trace receipt is missing or mismatched');
+    }
   }
   if (manifest.kind === 'cablecar-impact') {
     verify(path.join(directory, 'trial'));
