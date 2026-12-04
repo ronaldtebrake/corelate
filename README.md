@@ -2,7 +2,7 @@
 
 **Save CI time by running the tests each pull request needs.** CoRelate uses Relate by Neo4j to connect code changes to affected tests and explain what CI can skip. The prototype runs in shadow mode so maintainers can review those decisions alongside full CI.
 
-[Watch the 89-second demo](https://ronaldtebrake.github.io/corelate/#judge-demo) · [Explore the Relate repository pilot](#explore-the-relate-repository) · [Run the hosted proof locally](#inspect-the-hosted-proof-locally) · [Adopt in CI](#sdlc)
+[Watch the 89-second demo](https://ronaldtebrake.github.io/corelate/#judge-demo) · [Explore the Relate repository pilot](#explore-the-relate-repository) · [Run the hosted proof locally](#inspect-the-hosted-proof-locally) · [Adopt in CI](#sdlc) · [AI disclosure](#ai-disclosure)
 
 ## Use case
 
@@ -58,6 +58,10 @@ flowchart LR
 ```
 
 **Where Turborepo fits.** A separate capture can run the experimental `turbo trace affected` command against pinned Git trees. Turbo follows static imports and references. CoRelate imports supported test-file-to-changed-file pairs as `TURBO_AFFECTED_BY` edges, then uses Relate to connect those files to tasks with matching reviewed inputs. An imported link can add a reason to run a task. Omissions depend on reviewed dependency boundaries, and full CI is the baseline for reviewing them. The PR #1151 film and explorer use Git, reviewed Cargo dependencies, and CI package bindings. The Turbo import is demonstrated separately in the [two-test fixture](examples/demo-turbo.js). [Capture and import guide](docs/source-ingestion.md#optional-turborepo-evidence) · [Turborepo trace reference](https://turborepo.dev/docs/reference/trace)
+
+## AI disclosure
+
+We used OpenAI Codex to assist with implementation, tests, documentation, the graph walkthrough, and the demo script and edit. ElevenLabs v4 synthesized the demo narration using Ronald Tebrake’s saved voice. CoRelate’s recommendations come from pinned Git revisions, reviewed dependencies, and Relate queries. Watching the demo and replaying the proof require no AI account or API key.
 
 ## Where the graph lives
 
