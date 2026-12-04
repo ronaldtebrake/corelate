@@ -18,7 +18,7 @@ The graph follows Markdown through Core and Model.
 Relate checked 126 recorded file inputs on each revision.
 Zero of the 14 changed files are in those inputs.
 Every purple package has its own inspectable path.
-That gives CI a proposed Nextest plan that keeps ten test packages and omits fifteen,
-while keeping the build and doctests.
-Review it in shadow mode alongside full CI.
-Open the saved Relate graph and follow the evidence yourself.
+For that Rust light job,
+the shadow plan proposes running ten test packages and omitting fifteen.
+The filter keeps the original Cargo package flags and the separate doctest command.
+Review the plan alongside full CI, and use the saved Relate graph to follow the evidence.

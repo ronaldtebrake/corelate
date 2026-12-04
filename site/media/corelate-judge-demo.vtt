@@ -60,14 +60,14 @@ Zero of the 14 changed files are in those inputs.
 01:05.934 --> 01:08.881
 Every purple package has its own inspectable path.
 
-01:11.650 --> 01:16.299
-That gives CI a proposed Nextest plan that keeps ten test packages and omits fifteen,
+01:11.520 --> 01:12.873
+For that Rust light job,
 
-01:16.299 --> 01:18.906
-while keeping the build and doctests.
+01:13.164 --> 01:17.207
+the shadow plan proposes running ten test packages and omitting fifteen.
 
-01:19.342 --> 01:21.852
-Review it in shadow mode alongside full CI.
+01:17.840 --> 01:22.270
+The filter keeps the original Cargo package flags and the separate doctest command.
 
-01:22.278 --> 01:25.203
-Open the saved Relate graph and follow the evidence yourself.
+01:22.920 --> 01:27.860
+Review the plan alongside full CI, and use the saved Relate graph to follow the evidence.
