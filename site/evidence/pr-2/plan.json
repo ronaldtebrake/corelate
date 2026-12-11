@@ -1,0 +1,172 @@
+{
+  "mode": "selected",
+  "base": "72f42f899d27132b6f3e8d102366ca66cddefcee",
+  "merge": "5e92df9102f17ab400e8668c62517b63af3b7f32",
+  "producerUrl": "https://github.com/ronaldtebrake/corelate/actions/runs/48879367847",
+  "method": "Drupal\\canvas\\Hook\\ReduxIntegratedFieldWidgetsHooks::fieldWidgetSingleElementLinkDefaultWidgetFormAlter",
+  "query": "MATCH (test:RuntimeTest {base:$base})-[:OBSERVED_METHOD]->(:RuntimeMethod {base:$base})\n  <-[:CHANGES_METHOD]-(change:ChangedMethod {base:$base})\nRETURN DISTINCT test.id AS id, test.path AS spec, change.path AS file, change.name AS method\nORDER BY id, file, method\n",
+  "selected": [
+    94,
+    166,
+    196,
+    322,
+    347
+  ],
+  "all": [
+    52,
+    94,
+    166,
+    196,
+    251,
+    264,
+    322,
+    347
+  ],
+  "cases": [
+    {
+      "id": "0e2d9f84ecfddcc756ac-174bcf1c8d2ac27ca1d6",
+      "line": 52,
+      "title": "Layer and Components Panel"
+    },
+    {
+      "id": "0e2d9f84ecfddcc756ac-d6b8f6887f04eb6075c1",
+      "line": 94,
+      "title": "Component hovers and clicks"
+    },
+    {
+      "id": "0e2d9f84ecfddcc756ac-354fce091ff8df7b85fa",
+      "line": 166,
+      "title": "Shows prop descriptions, but omits link field help"
+    },
+    {
+      "id": "0e2d9f84ecfddcc756ac-3e67f701247e662c98a1",
+      "line": 196,
+      "title": "Can handle empty heading prop in hero component"
+    },
+    {
+      "id": "0e2d9f84ecfddcc756ac-59d2fa4baaf130974ef7",
+      "line": 251,
+      "title": "Can delete component with delete key"
+    },
+    {
+      "id": "0e2d9f84ecfddcc756ac-93cfaffe0341e13f0bb9",
+      "line": 264,
+      "title": "Can add a component with slots"
+    },
+    {
+      "id": "0e2d9f84ecfddcc756ac-3918fc99e3b87869f968",
+      "line": 322,
+      "title": "The iframe loads the SDC CSS"
+    },
+    {
+      "id": "0e2d9f84ecfddcc756ac-06d6bc5e1417ab834f0a",
+      "line": 347,
+      "title": "Should be able to blur autocomplete without problems. See #3519734"
+    }
+  ],
+  "archiveSha256": "ccfe7f5259669cb0b59376c4a32918f2dd89e7a77538978dc64d6b333650832e",
+  "rows": [
+    {
+      "id": "0e2d9f84ecfddcc756ac-06d6bc5e1417ab834f0a",
+      "spec": "tests/src/Playwright/componentOperations.spec.ts",
+      "file": "src/Hook/ReduxIntegratedFieldWidgetsHooks.php",
+      "method": "Drupal\\canvas\\Hook\\ReduxIntegratedFieldWidgetsHooks::fieldWidgetSingleElementLinkDefaultWidgetFormAlter"
+    },
+    {
+      "id": "0e2d9f84ecfddcc756ac-354fce091ff8df7b85fa",
+      "spec": "tests/src/Playwright/componentOperations.spec.ts",
+      "file": "src/Hook/ReduxIntegratedFieldWidgetsHooks.php",
+      "method": "Drupal\\canvas\\Hook\\ReduxIntegratedFieldWidgetsHooks::fieldWidgetSingleElementLinkDefaultWidgetFormAlter"
+    },
+    {
+      "id": "0e2d9f84ecfddcc756ac-3918fc99e3b87869f968",
+      "spec": "tests/src/Playwright/componentOperations.spec.ts",
+      "file": "src/Hook/ReduxIntegratedFieldWidgetsHooks.php",
+      "method": "Drupal\\canvas\\Hook\\ReduxIntegratedFieldWidgetsHooks::fieldWidgetSingleElementLinkDefaultWidgetFormAlter"
+    },
+    {
+      "id": "0e2d9f84ecfddcc756ac-3e67f701247e662c98a1",
+      "spec": "tests/src/Playwright/componentOperations.spec.ts",
+      "file": "src/Hook/ReduxIntegratedFieldWidgetsHooks.php",
+      "method": "Drupal\\canvas\\Hook\\ReduxIntegratedFieldWidgetsHooks::fieldWidgetSingleElementLinkDefaultWidgetFormAlter"
+    },
+    {
+      "id": "0e2d9f84ecfddcc756ac-d6b8f6887f04eb6075c1",
+      "spec": "tests/src/Playwright/componentOperations.spec.ts",
+      "file": "src/Hook/ReduxIntegratedFieldWidgetsHooks.php",
+      "method": "Drupal\\canvas\\Hook\\ReduxIntegratedFieldWidgetsHooks::fieldWidgetSingleElementLinkDefaultWidgetFormAlter"
+    }
+  ],
+  "witness": [
+    {
+      "line": 347,
+      "verb": "PATCH",
+      "path": "/canvas/api/v0/form/component-instance/canvas_page/8",
+      "lines": [
+        309,
+        31,
+        37,
+        150,
+        154,
+        161,
+        158
+      ]
+    },
+    {
+      "line": 322,
+      "verb": "PATCH",
+      "path": "/canvas/api/v0/form/component-instance/canvas_page/7",
+      "lines": [
+        309,
+        31,
+        37,
+        150,
+        154,
+        161,
+        158
+      ]
+    },
+    {
+      "line": 196,
+      "verb": "PATCH",
+      "path": "/canvas/api/v0/form/component-instance/canvas_page/4",
+      "lines": [
+        309,
+        31,
+        37,
+        150,
+        154,
+        161,
+        158
+      ]
+    },
+    {
+      "line": 166,
+      "verb": "PATCH",
+      "path": "/canvas/api/v0/form/component-instance/canvas_page/3",
+      "lines": [
+        309,
+        31,
+        37,
+        150,
+        154,
+        161,
+        158
+      ]
+    },
+    {
+      "line": 94,
+      "verb": "PATCH",
+      "path": "/canvas/api/v0/form/component-instance/canvas_page/2",
+      "lines": [
+        309,
+        31,
+        37,
+        150,
+        154,
+        161,
+        158
+      ]
+    }
+  ]
+}

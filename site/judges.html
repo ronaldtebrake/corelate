@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CoRelate demo</title>
+  <script>
+    const legacySection = {
+      '': '',
+      '#install': '#install',
+      '#judge-video': '#judge-video',
+      '#run-it': '#install',
+      '#relate-role': '#notebook',
+      '#judge-criteria': '#notebook'
+    };
+    location.replace('index.html' + (legacySection[location.hash] ?? '#notebook'));
+  </script>
+</head>
+<body>
+  <p><a href="index.html#notebook">Open the CoRelate demo</a></p>
+</body>
+</html>

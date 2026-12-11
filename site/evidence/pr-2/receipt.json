@@ -1,0 +1,16 @@
+{
+  "base": "72f42f899d27132b6f3e8d102366ca66cddefcee",
+  "source": "2cd4d99f900cc7af98178e561977aad1d175559007a76c2dd7ad06dfb4e63695",
+  "spec": "2b68181bf0f75949ef8f93f48b17d0956f5e5a7341434b22b37b23bd8335589c",
+  "archiveSha256": "ccfe7f5259669cb0b59376c4a32918f2dd89e7a77538978dc64d6b333650832e",
+  "all": [
+    52,
+    94,
+    166,
+    196,
+    251,
+    264,
+    322,
+    347
+  ]
+}

@@ -1,0 +1,19 @@
+diff --git a/examples/canvas-ci/canvas/src/Hook/ReduxIntegratedFieldWidgetsHooks.php b/examples/canvas-ci/canvas/src/Hook/ReduxIntegratedFieldWidgetsHooks.php
+index 460fbaf..2017aa8 100644
+--- a/examples/canvas-ci/canvas/src/Hook/ReduxIntegratedFieldWidgetsHooks.php
++++ b/examples/canvas-ci/canvas/src/Hook/ReduxIntegratedFieldWidgetsHooks.php
+@@ -149,13 +149,3 @@ class ReduxIntegratedFieldWidgetsHooks implements TrustedCallbackInterface {
+   public function fieldWidgetSingleElementLinkDefaultWidgetFormAlter(array &$form, FormStateInterface $form_state, array $context): void {
+-    if ($this->themeManager->getActiveTheme()->getName() === 'canvas_stark') {
+-      // We want the link widget to have less information, so we need to revert
+-      // the description mangling happening at
+-      // \Drupal\link\Plugin\Field\FieldWidget\LinkWidget::formElement.
+-      if (!empty($form['#description'])) {
+-        $form['uri']['#description'] = $form['#description'];
+-      }
+-      else {
+-        unset($form['uri']['#description']);
+-      }
+-    }
++    // Before #3492366 the link widget used its default help.
+   }

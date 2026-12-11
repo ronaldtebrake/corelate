@@ -1,12 +1,35 @@
 # CoRelate
 
-**Save CI time by running the tests each pull request needs.** CoRelate uses Relate by Neo4j to connect code changes to affected tests and explain what CI can skip. The prototype runs in shadow mode so maintainers can review those decisions alongside full CI.
+**CoRelate selected 5 of 8 Playwright tests on [PR #2](https://github.com/ronaldtebrake/corelate/pull/2).** Both runs caught the same Drupal regression. Playwright took 36.1 seconds for the selected tests and 40.8 seconds for the full spec on this PR.
 
-[Watch the 89-second demo](https://ronaldtebrake.github.io/corelate/#judge-demo) · [Explore the Relate repository pilot](#explore-the-relate-repository) · [Run the hosted proof locally](#inspect-the-hosted-proof-locally) · [Adopt in CI](#sdlc) · [AI disclosure](#ai-disclosure)
+Running every test on every pull request costs CI time. In this example, every test touched the edited PHP file. CoRelate queried the traces saved in RelateDB to find just the tests that called the changed method.
 
-## Use case
+[Try the interactive demo](https://ronaldtebrake.github.io/corelate/#notebook) · [See the GitHub Actions comparison](https://github.com/ronaldtebrake/corelate/actions/runs/48879733015) · [Watch the 84-second video](https://ronaldtebrake.github.io/corelate/#judge-video)
 
-Running every test on every pull request consumes runner time, even when a change touches one part of the codebase. CoRelate gives CI maintainers a proposed test plan they can inspect down to the dependency path behind each decision.
+## Run the live query
+
+Use Git, Node.js 22 and npm on Ubuntu 24.04 x64 or an Apple silicon Mac.
+
+```sh
+git clone --branch main https://github.com/ronaldtebrake/corelate.git
+cd corelate
+npm ci
+npm run demo:drupal
+```
+
+Open [127.0.0.1:4185](http://127.0.0.1:4185/) and select **Run RelateDB query**. The local server queries a copy of the [graph saved by GitHub Actions](site/evidence/pr-2/main.rl). Open **Compare all 8 tests** to see which tests ran and what the full run found.
+
+For offline replay, open `site/index.html` in your browser and choose **Replay saved result**. GitHub Pages serves the same saved result. The video shows an earlier local run of this experiment.
+
+## Why these tests?
+
+[The PR](https://github.com/ronaldtebrake/corelate/pull/2/files) deliberately restores unwanted help text in a Drupal Canvas link field. It changes one PHP method and leaves the upstream tests alone.
+
+1. **Capture once on the base.** [Base CI](https://github.com/ronaldtebrake/corelate/actions/runs/48879367847) used the [Canvas workflow](https://github.com/ronaldtebrake/corelate/blob/72f42f899d27132b6f3e8d102366ca66cddefcee/.github/workflows/canvas.yml) to record which requests each Playwright test sent and which PHP methods those requests reached. The isolated target branch played the role of `main`.
+2. **Reuse on each PR.** For the same base revision, CoRelate checks the graph against its [receipt](site/evidence/pr-2/receipt.json), adds the diff to a copy and runs [Cypher](site/evidence/pr-2/selection.cypher). The query follows the changed method back to the tests that exercised it. Missing or incomplete coverage keeps the full run.
+3. **Check the prediction.** GitHub Actions ran the [selected tests](site/evidence/pr-2/plan.json) and then the whole Chromium spec on the same merge. [Both runs](site/evidence/pr-2/comparison.json) caught the unexpected help text, and every omitted test passed. A green check confirms that CoRelate caught the deliberate regression. Keep this PR unmerged.
+
+[Earlier demos](https://ronaldtebrake.github.io/corelate/legacy.html) · [Relate repository pilot](#explore-the-relate-repository) · [Synthetic PR #1](#hosted-proof) · [Adopt in CI](#sdlc) · [AI disclosure](#ai-disclosure)
 
 ## Explore the Relate repository
 
@@ -14,10 +37,12 @@ The [repository explorer](https://ronaldtebrake.github.io/corelate/repository.ht
 
 For the Rust light shard, the shadow plan selects **10 of 25 test packages**. The Rust pilot derives reviewed package relationships from Cargo and test membership from the original CI configuration. Relate found paths through those relationships to the changed executor code. All four modeled CI jobs stayed in the plan. The proposal keeps the original Cargo package flags and separate doctest command. Measuring runner time requires executing the full and narrowed commands under the same CI conditions. [Pilot decisions and evidence](site/evidence/relate-pilot-1151.json) · [Exact CI configuration](https://github.com/relatedb/relate/blob/f40e47c73d457a04549df55226702480e694e254/.sonic/ci.yml#L187-L230)
 
-Build the explorer locally with the Python packages used for the official graph renderer. Open `repository.html` in the generated directory.
+<details>
+<summary>Build the Rust explorer locally</summary>
+
+From the checkout above, install the Python packages for the official graph renderer. Open `repository.html` in the generated directory.
 
 ```sh
-npm ci
 python3.11 -m venv .venv
 .venv/bin/python -m pip install 'relate-db==1.4.0' 'neo4j-viz==1.14.0'
 preview_dir=$(mktemp -d)
@@ -28,14 +53,13 @@ node examples/inspect-relate-repository.js "$preview_dir/evidence/repository-115
 
 The last command uses the Relate JavaScript SDK to recover the 14 changed paths from the stored revisions and query the executor and markdown test decisions. It reports a path for executor on both revisions and no path for markdown on either revision. Pass another task ID after the `.rl` path to inspect it.
 
+</details>
+
 ## Inspect the hosted proof locally
 
-Use Node.js 22, npm, and Git. GitHub Actions checks the command on Ubuntu 24.04 and macOS with Apple silicon. The pinned Relate SDK requires glibc 2.39 or newer on Linux x64. On older Linux installations, use Ubuntu 24.04 or open the [no-install graph walkthrough](https://ronaldtebrake.github.io/corelate/#hosted-graph).
+For the separate [synthetic PR #1](#hosted-proof), use the same checkout and dependencies as above. The pinned Relate SDK requires glibc 2.39 or newer on Linux x64. On older Linux installations, use Ubuntu 24.04 or open the [no-install graph walkthrough](https://ronaldtebrake.github.io/corelate/legacy.html#hosted-graph).
 
 ```sh
-git clone https://github.com/ronaldtebrake/corelate.git
-cd corelate
-npm ci
 node examples/inspect-hosted-proof.js
 ```
 
@@ -57,11 +81,11 @@ flowchart LR
     Query --> Result["Shadow run and omit plan<br/>Official Relate graph"]
 ```
 
-**Where Turborepo fits.** A separate capture can run the experimental `turbo trace affected` command against pinned Git trees. Turbo follows static imports and references. CoRelate imports supported test-file-to-changed-file pairs as `TURBO_AFFECTED_BY` edges, then uses Relate to connect those files to tasks with matching reviewed inputs. An imported link can add a reason to run a task. Omissions depend on reviewed dependency boundaries, and full CI is the baseline for reviewing them. The PR #1151 film and explorer use Git, reviewed Cargo dependencies, and CI package bindings. The Turbo import is demonstrated separately in the [two-test fixture](examples/demo-turbo.js). [Capture and import guide](docs/source-ingestion.md#optional-turborepo-evidence) · [Turborepo trace reference](https://turborepo.dev/docs/reference/trace)
+**Where Turborepo fits.** A separate capture can run the experimental `turbo trace affected` command against pinned Git trees. Turbo follows static imports and references. CoRelate imports supported test-file-to-changed-file pairs as `TURBO_AFFECTED_BY` edges, then uses Relate to connect those files to tasks with matching reviewed inputs. An imported link can add a reason to run a task. Omissions depend on reviewed dependency boundaries, and full CI is the baseline for reviewing them. The [PR #1151 film](https://ronaldtebrake.github.io/corelate/legacy.html#judge-demo) and explorer use Git, reviewed Cargo dependencies, and CI package bindings. The Turbo import is demonstrated separately in the [two-test fixture](examples/demo-turbo.js). [Capture and import guide](docs/source-ingestion.md#optional-turborepo-evidence) · [Turborepo trace reference](https://turborepo.dev/docs/reference/trace)
 
 ## AI disclosure
 
-We used OpenAI Codex to assist with implementation, tests, documentation, the graph walkthrough, and the demo script and edit. ElevenLabs v4 synthesized the demo narration using Ronald Tebrake’s saved voice. CoRelate’s recommendations come from pinned Git revisions, reviewed dependencies, and Relate queries. Watching the demo and replaying the proof require no AI account or API key.
+We used OpenAI Codex to assist with implementation, tests, documentation, the graph walkthrough, and the demo script and edit. The demo uses narration from earlier takes synthesized with Ronald Tebrake’s saved ElevenLabs voice. CoRelate’s recommendations come from pinned Git revisions, reviewed dependencies, and Relate queries. Watching the demo and replaying the proof require no AI account or API key.
 
 ## Where the graph lives
 
@@ -107,7 +131,7 @@ The final command exits with status 1 when it reproduces the failure. Compare th
 
 ## SDLC
 
-Start with the [copyable GitHub Actions starter and policy](docs/shadow-starter.md). In an existing repository, map one test lane and expand from there. In a new repository, declare test and component inputs as you add them. The starter compares the target parent with GitHub’s exact CI merge tree, reads policy from the trusted parent, and attaches `plan.json` and `report.html` beside the normal CI checks. [Explore both adoption paths](https://ronaldtebrake.github.io/corelate/#sdlc)
+Start with the [copyable GitHub Actions starter and policy](docs/shadow-starter.md). In an existing repository, map one test lane and expand from there. In a new repository, declare test and component inputs as you add them. The starter compares the target parent with GitHub’s exact CI merge tree, reads policy from the trusted parent, and attaches `plan.json` and `report.html` beside the normal CI checks. [Explore both adoption paths](https://ronaldtebrake.github.io/corelate/legacy.html#sdlc)
 
 After a merge, the [base evidence workflow](docs/base-refresh.md) can package fresh history and observations for the actual trusted base. Later PRs reuse that bundle only when the exact base and execution variant match. Missing observations leave impact unknown and full CI remains required. The guide also covers artifact transport for Buildkite.
 

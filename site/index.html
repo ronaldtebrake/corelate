@@ -3,488 +3,164 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Save CI time by running the tests each pull request needs. CoRelate uses Relate by Neo4j to connect code changes to tests and explain what CI could skip.">
-  <meta name="theme-color" content="#f8fbfd">
-  <title>CoRelate · Targeted CI testing with Relate by Neo4j</title>
-  <link rel="stylesheet" href="styles.css?v=3">
-  <script src="explorer.js" defer></script>
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Follow a real Drupal change from a pull request diff to five Playwright tests, using coverage saved in RelateDB.">
+  <title>CoRelate · Which tests should this PR run?</title>
+  <link rel="stylesheet" href="graph-notebook.css">
+  <script defer src="drupal-editor-data.js"></script>
+  <script defer src="graph-notebook.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header" id="top">
-    <div class="container header-inner">
-      <a class="wordmark" href="#top" aria-label="CoRelate home">
-        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        CoRelate
-      </a>
-      <nav aria-label="Site">
-        <a href="#how-it-works">How it works</a>
-        <a href="repository.html">Repository graph</a>
-        <a href="#sdlc">Adopt in CI</a>
-      </nav>
-    </div>
+  <header id="top" class="masthead">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 34 31" width="32" height="30" fill="none" aria-hidden="true">
+        <path d="M7 6v19m0-4C7 9 25 22 25 7" stroke="currentColor" stroke-width="2.5"/>
+        <g stroke="currentColor" stroke-width="2">
+          <circle cx="7" cy="6" r="4.3" fill="#c4bafb"/>
+          <circle cx="7" cy="25" r="4.3" fill="#fff"/>
+          <circle cx="25" cy="6" r="4.3" fill="#9adfcb"/>
+        </g>
+      </svg>CoRelate
+    </a>
+    <nav aria-label="On this page">
+      <a href="https://github.com/ronaldtebrake/corelate/actions/runs/48879733015">CI proof ↗</a>
+      <a href="#judge-video">Video</a>
+      <a href="#install">Run locally</a>
+    </nav>
   </header>
 
-  <main id="main">
-    <section class="container hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow">Relate by Neo4j hackathon</p>
-        <h1 id="hero-title">Run the tests your change needs.</h1>
-        <p class="lead">Save CI time by focusing each pull request on the tests it affects. CoRelate uses Relate by Neo4j to connect code changes to tests and explain what CI could skip.</p>
-        <div class="actions">
-          <a class="button button-primary" href="repository.html#impact">Explore the Relate pilot</a>
-          <a class="button button-secondary" href="#judge-demo">Watch the 89-second demo</a>
+  <main>
+    <h1>Which tests should this PR run?</h1>
+    <p class="lead">All eight tests touched this file. CoRelate reused the base branch’s traces in RelateDB to find the five that called the changed method.</p>
+
+    <section id="notebook" aria-label="Interactive Drupal Canvas replay">
+      <header class="toolbar">
+        <span class="source">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="3" cy="3" r="1.7"/><circle cx="3" cy="13" r="1.7"/><circle cx="13" cy="13" r="1.7"/>
+            <path d="M3 5v6M13 11V6a3 3 0 0 0-3-3H7m2.5-2.2L7 3l2.5 2.2"/>
+          </svg>
+          <strong>Drupal Canvas</strong> <span><a href="https://github.com/ronaldtebrake/corelate/pull/2">PR #2 ↗</a></span>
+        </span>
+        <span id="selection-count">5 of 8 Playwright tests selected</span>
+      </header>
+
+      <div class="workspace">
+        <div class="editor">
+          <section id="diff" aria-labelledby="diff-heading">
+            <div class="heading-row">
+              <h2 id="diff-heading">Link field rollback</h2>
+              <a href="evidence/pr-2/rollback.patch">Full diff</a>
+            </div>
+            <p>The rollback brings back unwanted help in Drupal’s link field.</p>
+            <div class="diff-code">
+              <code id="filename">ReduxIntegratedFieldWidgetsHooks.php</code>
+              <pre><code><span id="line-number">158</span>  <span id="removed">− unset($form['uri']['#description']);</span></code></pre>
+            </div>
+          </section>
+
+          <section id="selection" aria-labelledby="selection-heading">
+            <div class="heading-row">
+              <h2 id="selection-heading">RelateDB Cypher</h2>
+              <button type="button" class="link" id="inspect-query" aria-controls="query-details" aria-expanded="false">Full query &amp; rows</button>
+            </div>
+            <pre class="cypher"><code id="selection-query"></code></pre>
+            <div class="actions">
+              <button type="button" class="run" id="run-query" disabled>
+                <svg width="12" height="13" viewBox="0 0 12 13" aria-hidden="true"><path d="M1 1L11 6.5 1 12Z" fill="currentColor"/></svg>
+                <span>Replay saved result</span>
+              </button>
+              <span id="query-status" role="status">Saved result shown</span>
+            </div>
+            <noscript><p>Enable JavaScript to replay the saved query.</p></noscript>
+          </section>
         </div>
+
+        <section class="visual" id="graph" aria-labelledby="graph-heading">
+          <div class="heading-row graph-heading" id="ci">
+            <h2 id="graph-heading">Graph</h2>
+            <div class="stages" role="group" aria-label="Explore the CI workflow">
+              <button type="button" data-stage="baseline" aria-pressed="false">Saved baseline</button>
+              <button type="button" data-stage="match" aria-pressed="true">PR match</button>
+              <button type="button" data-stage="tests" aria-pressed="false">Test plan</button>
+            </div>
+          </div>
+          <div id="graph-view">
+            <div id="graph-path" aria-label="Recorded Playwright request and its PHP method" role="group"></div>
+            <div id="node-info" aria-live="polite"></div>
+          </div>
+          <div class="explanation">
+            <p id="graph-note"></p>
+            <button type="button" id="inspect-trace" class="link" aria-controls="trace" aria-expanded="false">Trace details</button>
+          </div>
+        </section>
       </div>
 
-      <div class="hero-proof" aria-label="From a pull request to a test plan">
-        <p class="eyebrow">From a pull request to a test plan</p>
-        <div class="proof-path">
-          <dl class="proof-node">
-            <dt>Git diff</dt>
-            <dd>What changed?</dd>
-          </dl>
-          <p class="proof-edge">Trace changes through Relate</p>
-          <dl class="proof-node proof-node-plan">
-            <dt>CI plan</dt>
-            <dd>Tests to run, tests CI could skip, and the evidence.</dd>
-          </dl>
+      <section id="query-details" class="evidence" hidden aria-labelledby="query-heading">
+        <h2 id="query-heading">Selection query</h2>
+        <pre><code id="full-query"></code></pre>
+        <pre><code id="selection-parameters"></code></pre>
+        <h3 id="results-heading">Returned rows</h3>
+        <pre><code id="selection-rows"></code></pre>
+      </section>
+      <section id="trace" class="evidence" hidden aria-labelledby="trace-heading">
+        <h2 id="trace-heading">Recorded link-field test</h2>
+        <dl id="trace-facts"></dl>
+        <h3>Cypher for this path</h3>
+        <pre><code id="trace-query"></code></pre>
+        <a href="evidence/pr-2/replay.json">Open the saved replay</a>
+      </section>
+      <footer class="findings">
+        <p id="comparison">Both recorded runs caught the link-field bug.</p>
+        <button type="button" class="link" id="view-plan" aria-expanded="false" aria-controls="plan">Compare all 8 tests</button>
+      </footer>
+      <section id="plan" class="evidence" hidden aria-labelledby="plan-heading">
+        <h2 id="plan-heading">Playwright test plan</h2>
+        <p id="plan-reason"></p>
+        <div class="plan-row plan-labels">
+          <span>Test</span><span>CI decision</span><span>Selected run</span><span>Full run</span>
         </div>
-        <p class="proof-scope">
-          <strong>Start in shadow mode.</strong>
-          <span>Review each proposed change to your test plan alongside full CI.</span>
-        </p>
-      </div>
-    </section>
-
-    <section class="container judge-film" id="judge-demo" aria-labelledby="judge-demo-title">
-      <div class="section-intro">
-        <h2 id="judge-demo-title">From a pull request to a test plan</h2>
-        <p>Follow a test package that reaches the diff and one whose recorded dependencies miss it. This shadow run proposes a Nextest filter. Measuring runner time requires paired CI runs.</p>
-      </div>
-      <video controls playsinline preload="none" width="1920" height="1080" poster="media/corelate-judge-demo-poster.jpg" aria-label="Narrated CoRelate demo with the official Relate graph">
-        <source src="media/corelate-judge-demo.mp4" type="video/mp4">
-        <track kind="captions" src="media/corelate-judge-demo.vtt" srclang="en" label="English">
-        <a href="media/corelate-judge-demo.mp4">Download the demo</a>
-      </video>
-      <p class="judge-film-links"><a href="media/corelate-judge-demo-transcript.txt">Read the transcript</a> <a href="#hosted-proof">Reproduce the CI proof</a> <a href="#ai-disclosure">AI disclosure</a></p>
-      <section class="judge-disclosure" id="ai-disclosure" aria-labelledby="ai-disclosure-title">
-        <h3 id="ai-disclosure-title">AI disclosure</h3>
-        <p>We used OpenAI Codex to assist with implementation, tests, documentation, the graph walkthrough, and the demo script and edit. ElevenLabs v4 synthesized the demo narration using Ronald Tebrake’s saved voice. CoRelate’s recommendations come from pinned Git revisions, reviewed dependencies, and Relate queries. Watching the demo and replaying the proof require no AI account or API key.</p>
+        <ul id="test-results" aria-label="Recorded Playwright runs"></ul>
+        <p id="fallback-note">If the baseline is missing or incomplete, CI runs all eight tests.</p>
       </section>
     </section>
 
-    <section class="container architecture-section" id="how-it-works" aria-labelledby="architecture-title">
-      <div class="section-intro">
-        <h2 id="architecture-title">Relate connects the evidence</h2>
-        <p>CoRelate pins the revisions and records which files changed. The embedded graph joins that diff to evidence from Git and CI in a single <code>.rl</code> file.</p>
-      </div>
-
-      <figure class="architecture" aria-label="How evidence flows through the embedded Relate graph">
-        <div class="architecture-flow">
-          <div class="architecture-side architecture-inputs">
-            <article class="architecture-card">
-              <h3>Exact Git diff</h3>
-              <p>CoRelate compares the tested CI merge tree with its first parent to pin each changed file.</p>
-            </article>
-            <article class="architecture-card">
-              <h3>Test evidence</h3>
-              <p>Use declared test inputs and dependencies. Add coverage from the trusted base where the runner can provide it.</p>
-            </article>
-            <article class="architecture-card architecture-optional">
-              <h3>Optional Turbo trace</h3>
-              <p><code>turbo trace affected</code> uses static imports and references to report affected test files. CoRelate validates the receipt against the pinned Git trees and imports supported file pairs.</p>
-            </article>
-          </div>
-
-          <div class="relate-core">
-            <div class="relate-core-header">
-              <h3>Embedded Relate</h3>
-              <code title="Single-file Relate database">.rl store</code>
-            </div>
-            <p><code>git-to-graph</code> imports commit-to-file <code>TOUCHED</code> and file-to-file <code>CO_CHANGED</code> relationships from the base history.</p>
-            <p>The JavaScript SDK runs Cypher to follow dependency and coverage paths from changed files to tests and their CI jobs.</p>
-            <p>With a valid Turbo receipt, Relate follows <code>task → test file → changed file</code> through a reviewed input binding and a <code>TURBO_AFFECTED_BY</code> edge. This adds a reason to run the task.</p>
-            <div class="cypher-example" aria-label="Example Cypher coverage query">
-              <span>Cypher · coverage match</span>
-              <pre><code><b>MATCH</b> (change:ChangedSource)
-  -[:MATCHED_COVERAGE]-&gt;(coverage)
-  -[:OBSERVED_IN]-&gt;(test:RuntimeTest)
-<b>RETURN</b> change.path, test.file</code></pre>
-            </div>
-          </div>
-
-          <div class="architecture-side architecture-outputs">
-            <article class="architecture-card">
-              <h3>Advisory test plan</h3>
-              <p>CoRelate exports exact test paths, job recommendations and the evidence behind them.</p>
-            </article>
-            <article class="architecture-card">
-              <h3>Official graph view</h3>
-              <p><code>relate.viz</code> renders the query results so maintainers can follow the relationships behind the recommendation.</p>
-              <a href="#hosted-graph">Explore a persisted graph</a>
-            </article>
-          </div>
+    <div class="resources">
+      <section id="judge-video" aria-labelledby="video-heading">
+        <div class="heading-row">
+          <h2 id="video-heading">Watch the demo</h2>
+          <span class="duration">1 min 24 sec</span>
         </div>
-        <figcaption><strong>Verify recommendations in shadow mode.</strong> Run full CI on the same revision and compare its results with the proposed plan.</figcaption>
-      </figure>
-      <p class="architecture-scope"><strong>Evidence in the film.</strong> PR #1151 uses Git, reviewed Cargo inputs, and CI package bindings. A separate two-test fixture demonstrates the optional Turbo import. The omission policy still uses reviewed dependency boundaries. <a href="https://github.com/ronaldtebrake/corelate/blob/main/docs/source-ingestion.md#optional-turborepo-evidence">Try the Turbo fixture</a> · <a href="https://turborepo.dev/docs/reference/trace">Turborepo trace reference</a></p>
-    </section>
+        <video aria-labelledby="video-heading" controls playsinline preload="metadata" poster="media/corelate-drupal-pr-poster.jpg">
+          <source src="media/corelate-drupal-pr.mp4" type="video/mp4">
+          <track kind="captions" data-src="media/corelate-drupal-pr.vtt" srclang="en" label="English" default>
+        </video>
+        <p class="film-note">The film shows the earlier local run. The graph above uses <a href="https://github.com/ronaldtebrake/corelate/actions/runs/48879733015">PR #2’s GitHub Actions results</a>.</p>
+      </section>
 
-    <section class="container explorer hosted-proof" id="hosted-proof" aria-labelledby="hosted-title" data-graph-explorer>
-      <div class="section-intro">
-        <h2 id="hosted-title">A smaller test plan, checked by CI</h2>
-        <p>On synthetic <a href="https://github.com/ronaldtebrake/corelate/pull/1">PR #1</a>, CoRelate used the exact base to prioritize the unchanged media test and propose omitting export. A separate GitHub Actions job ran both tests to check the recommendation.</p>
-        <p><a href="#relate-pilot">See the open-source case study</a>.</p>
-      </div>
-
-      <ol class="proof-timeline" aria-label="Hosted proof sequence">
-        <li>
-          <h3>Capture the base</h3>
-          <p>A trusted push at <code>fe4d282</code> recorded Git history and per-test V8 coverage.</p>
-          <a href="https://github.com/ronaldtebrake/corelate/actions/runs/46427791179">Base producer run</a>
-        </li>
-        <li>
-          <h3>Verify the bundle</h3>
-          <p>The PR job downloaded the artifact for the exact base and checked its identity and hashes.</p>
-          <a href="https://github.com/ronaldtebrake/corelate/actions/runs/46427941743">PR workflow run</a>
-        </li>
-        <li>
-          <h3>Query the graph</h3>
-          <p>Relate connected the changed source to the unchanged media test through two evidence paths.</p>
-          <a href="#hosted-graph">Explore the graph</a>
-        </li>
-        <li>
-          <h3>Run both tests</h3>
-          <p>The independent observer ran both tests on the base and on CI merge <code>76cc565</code>.</p>
-          <a href="#hosted-results">Compare results</a>
-        </li>
-      </ol>
-
-      <nav class="scenarios" id="hosted-graph" aria-label="Hosted graph views">
-        <a href="#hosted-combined" data-scenario="hosted-combined" aria-current="true">Both paths</a>
-        <a href="#hosted-runtime" data-scenario="hosted-runtime">Base coverage</a>
-        <a href="#hosted-history" data-scenario="hosted-history">Git history</a>
-      </nav>
-
-      <div class="explorer-grid">
-        <div class="viewer">
-          <div class="viewer-header">
-            <span class="viewer-label"><span aria-hidden="true"></span> Relate visualization</span>
-            <a class="viewer-link" data-open-graph href="graphs/hosted-proof.html" target="_blank" rel="noopener">Open graph in new tab</a>
-          </div>
-          <iframe id="hosted-graph-view" data-graph-frame src="graphs/hosted-proof.html" title="Official Relate graph showing both evidence paths from the hosted PR" loading="lazy" referrerpolicy="no-referrer"></iframe>
+      <section id="install" aria-labelledby="install-heading">
+        <div class="heading-row">
+          <h2 id="install-heading">Run locally</h2>
+          <button type="button" class="link" id="copy-run-commands" hidden>Copy commands</button>
         </div>
-
-        <div class="findings" aria-live="polite">
-          <section class="finding" id="hosted-combined" aria-labelledby="hosted-combined-title" data-finding data-graph="graphs/hosted-proof.html" data-frame-title="Official Relate graph showing both evidence paths from the hosted PR">
-            <p class="outcome outcome-prioritize">Prioritize</p>
-            <h3 id="hosted-combined-title">Two paths reach the same test</h3>
-            <ul class="reason-steps">
-              <li><code>CO_CHANGED</code> links the two files through a prior commit.</li>
-              <li><code>MATCHED_COVERAGE</code> joins the changed file to the media test’s base coverage. The test executed lines 1–3.</li>
-            </ul>
-            <div class="file-result"><span>Exact unchanged test</span><code>examples/post-merge-fixture/<wbr>media.case.mjs:5</code></div>
-            <p>Cypher joins both branches to the test’s <code>media</code> job in the same persisted Relate store.</p>
-            <noscript><a href="graphs/hosted-proof.html">Open the combined graph</a></noscript>
-          </section>
-
-          <section class="finding" id="hosted-runtime" aria-labelledby="hosted-runtime-title" data-finding data-graph="graphs/hosted-runtime.html" data-frame-title="Official Relate graph showing V8 coverage from the exact base">
-            <h3 id="hosted-runtime-title">What the test ran on the base</h3>
-            <p>At <code>fe4d282</code>, V8 recorded lines 1–3 of <code>access.mjs</code> while the media test ran. Relate follows <code>MATCHED_COVERAGE</code> and <code>OBSERVED_IN</code> from the changed file to that test.</p>
-            <div class="file-result"><span>Exact unchanged test</span><code>examples/post-merge-fixture/<wbr>media.case.mjs:5</code></div>
-            <p>The match is at file granularity. The line numbers show what executed on the base.</p>
-            <noscript><a href="graphs/hosted-runtime.html">Open the base coverage graph</a></noscript>
-          </section>
-
-          <section class="finding" id="hosted-history" aria-labelledby="hosted-history-title" data-finding data-graph="graphs/hosted-history.html" data-frame-title="Official Relate graph showing Git co-change from the exact base history">
-            <h3 id="hosted-history-title">What Git history connects</h3>
-            <p>Relate’s first-party Git importer recorded a prior commit that touched both the changed authorization file and the media test. Cypher follows <code>CO_CHANGED</code> to the exact test and its job.</p>
-            <div class="file-result"><span>Exact unchanged test</span><code>examples/post-merge-fixture/<wbr>media.case.mjs</code></div>
-            <p>History and base coverage both supported the same recommendation in this run.</p>
-            <noscript><a href="graphs/hosted-history.html">Open the hosted Git history graph</a></noscript>
-          </section>
-
-          <nav class="artifact-links" aria-label="Hosted graph evidence files">
-            <a href="evidence/hosted-proof.json">Audited receipt</a>
-            <a href="evidence/hosted-proof.cypher">Cypher query</a>
-            <a href="evidence/hosted-proof.rl" download>Download Relate store</a>
-          </nav>
-        </div>
-      </div>
-      <p class="viewer-tip">Select a node or edge to inspect its properties in the official Relate view.</p>
-
-      <div class="hosted-results" id="hosted-results">
-        <div class="section-intro">
-          <h3>One test prioritized, both verified</h3>
-          <p>Media passed on the base and failed on the CI merge. Export passed on both. The shadow plan recorded one proposed omission and the independent CI job ran both tests.</p>
-        </div>
-
-        <div class="evidence-grid">
-          <figure class="source-diff">
-            <figcaption><a href="https://github.com/ronaldtebrake/corelate/pull/1/files"><code>examples/post-merge-fixture/<wbr>access.mjs:2</code></a></figcaption>
-            <pre><code><span class="removed">− return viewer.id === owner.id;</span><span class="added">+ return viewer.id !== owner.id;</span></code></pre>
-          </figure>
-
-          <div class="test-results">
-            <table class="hosted-table" aria-label="Observed results at the exact base and CI merge">
-              <thead>
-                <tr><th scope="col">Test</th><th scope="col">Shadow plan</th><th scope="col">Base</th><th scope="col">CI merge</th></tr>
-              </thead>
-              <tbody>
-                <tr><th scope="row"><code>media.case.mjs</code></th><td>Prioritize</td><td class="passing">Pass</td><td class="failing">Fail</td></tr>
-                <tr><th scope="row"><code>export.case.mjs</code></th><td>Propose omitting</td><td class="passing">Pass</td><td class="passing">Pass</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div class="hosted-audit">
-          <a href="https://github.com/ronaldtebrake/corelate/actions/runs/46428569676">Open the audit workflow run</a>
-          <a href="https://github.com/ronaldtebrake/corelate#inspect-the-hosted-proof-locally">Run the graph proof from a clean clone</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="container explorer" id="relate-pilot" aria-labelledby="relate-pilot-title">
-      <div class="section-intro">
-        <p class="eyebrow">Case study · Relate by Neo4j</p>
-        <h2 id="relate-pilot-title">Narrowing tests inside an existing CI job</h2>
-        <p>On Relate’s own <a href="https://github.com/relatedb/relate/pull/1151">PR #1151</a>, CoRelate used the 14 changed files, recorded Cargo dependencies, and test package bindings in Relate to propose a smaller <code>rust-light</code> test run.</p>
-        <p><a href="repository.html#impact?omissions=1">Inspect all 15 proposed omissions in Relate ↗</a></p>
-      </div>
-
-      <dl class="pilot-metrics" aria-label="Proposed Nextest execution for Relate's rust-light stage">
-        <div><dt>Configured packages</dt><dd>25</dd></div>
-        <div><dt>Packages to run</dt><dd>10</dd></div>
-        <div><dt>Packages proposed for omission</dt><dd>15</dd></div>
-      </dl>
-
-      <div class="explorer-grid">
-        <div class="viewer">
-          <div class="viewer-header">
-            <span class="viewer-label"><span aria-hidden="true"></span> Relate visualization</span>
-            <a class="viewer-link" href="repository.html">Open repository explorer</a>
-          </div>
-          <iframe src="graphs/repository-graph.html?view=decision%3Arust-light--relate-executor%3Arelate%2Frelate-executor%2Fsrc%2Fexec%2Fdegree_count.rs" title="Official Relate path from executor tests to a changed file" loading="lazy" referrerpolicy="no-referrer"></iframe>
-        </div>
-
-        <div class="findings">
-          <section class="finding" aria-labelledby="pilot-decision-title">
-            <h3 id="pilot-decision-title">Why these packages diverge</h3>
-            <ul class="reason-steps">
-              <li><strong>Run executor tests.</strong> The test inputs for <code>relate-executor</code> reach <a href="https://github.com/relatedb/relate/blob/f40e47c73d457a04549df55226702480e694e254/relate/relate-executor/src/exec/degree_count.rs"><code>degree_count.rs</code></a>, a changed file.</li>
-              <li><strong>Propose omitting markdown tests.</strong> The workspace dependency path goes through <code>relate-core</code> and <code>relate-model</code>. Relate checked 126 recorded file inputs on each revision and reached zero of the 14 changed files.</li>
-            </ul>
-            <div class="file-result"><span>One source-verified test in the omitted package</span><code><a href="https://github.com/relatedb/relate/blob/f40e47c73d457a04549df55226702480e694e254/relate/relate-markdown/src/doc/tests.rs#L23">renders_the_deterministic_frontmatter_order</a></code></div>
-            <p>In the explorer, turn on <strong>Omissions (15)</strong> and click any purple package. The graph highlights its dependencies beside the changed files, and the counts above the graph show the overlap on the base and tested merge.</p>
-          </section>
-          <nav class="artifact-links" aria-label="Relate pilot source evidence">
-            <a href="evidence/repository-1151.rl" download>Download the original Relate store</a>
-            <a href="https://github.com/relatedb/relate/actions/runs/46879685851/job/143455523984">Original CI job</a>
-          </nav>
-        </div>
-      </div>
-      <p class="viewer-tip">The proposed Nextest filter omits 15 package groups containing 24 of the shard’s 42 Cargo test-enabled targets. The original Cargo package flags and separate doctest command stay in the plan. Runner time still needs a paired CI measurement.</p>
-
-      <details class="pilot-packages">
-        <summary>See which packages CoRelate would run and omit</summary>
-        <div class="pilot-package-grid">
-          <section aria-labelledby="pilot-keep-list">
-            <h3 id="pilot-keep-list">Run</h3>
-            <ul>
-              <li><code>relate-executor</code></li>
-              <li><code>relate-parser</code></li>
-              <li><code>relate-formatter</code></li>
-              <li><code>relate-eggs</code></li>
-              <li><code>relate-front</code></li>
-              <li><code>relate-fs-to-graph</code></li>
-              <li><code>relate-git-to-graph</code></li>
-              <li><code>relate-feedback</code></li>
-              <li><code>relate-test-support</code></li>
-              <li><code>relate-graph-examples</code></li>
-            </ul>
-          </section>
-          <section aria-labelledby="pilot-omit-list">
-            <h3 id="pilot-omit-list">Propose omitting</h3>
-            <ul>
-              <li><code>relate-engine-api</code></li>
-              <li><code>relate-model</code></li>
-              <li><code>relate-error</code></li>
-              <li><code>relate-arrow</code></li>
-              <li><code>relate-splitter</code></li>
-              <li><code>relate-core</code></li>
-              <li><code>relate-catalog</code></li>
-              <li><code>relate-names</code></li>
-              <li><code>relate-planner</code></li>
-              <li><code>relate-ir</code></li>
-              <li><code>relate-wire</code></li>
-              <li><code>relate-dungeon</code></li>
-              <li><code>relate-ideas</code></li>
-              <li><code>relate-ontology</code></li>
-              <li><code>relate-markdown</code></li>
-            </ul>
-          </section>
-        </div>
-        <p>Open the <a href="evidence/relate-pilot-1151.json">pilot receipt</a> for the base and tested merge SHAs, proposed Nextest command and per-package target counts.</p>
-      </details>
-    </section>
-
-    <section class="container adoption" id="sdlc" aria-labelledby="adoption-title">
-      <div class="section-intro">
-        <h2 id="adoption-title">Bring CoRelate into your CI</h2>
-        <p>Where you start depends on what your repo already runs. Both paths use trusted CI evidence and an advisory plan checked against full CI.</p>
-      </div>
-
-      <div class="adoption-paths" aria-label="Setup paths for existing and new repositories">
-        <article class="adoption-path">
-          <p class="eyebrow">Brownfield</p>
-          <h3>Start with one existing suite</h3>
-          <p>Map a small set of runnable tests to their current CI jobs. Collect evidence from the runners you already use, then review ownership and coverage gaps.</p>
-        </article>
-        <article class="adoption-path">
-          <p class="eyebrow">Greenfield</p>
-          <h3>Declare the first test jobs</h3>
-          <p>Record test commands, their inputs and CI job bindings as you add them. Enable per-test coverage early and record the runner environment.</p>
-        </article>
-      </div>
-
-      <h3 class="adoption-join">Shared CI lifecycle</h3>
-      <ol class="adoption-cycle">
-        <li>
-          <h4>Set up a baseline</h4>
-          <p>Pick the test scope and run full CI to establish what executes.</p>
-          <span>Test inventory</span>
-        </li>
-        <li>
-          <h4>Refresh on trusted merges</h4>
-          <p>Record history and coverage against the resulting commit and tree. Publish a bundle for that runner environment.</p>
-          <span>Exact-base bundle</span>
-        </li>
-        <li>
-          <h4>Plan the next PR</h4>
-          <p>Find the tested CI merge’s first parent. Verify its exact bundle and surface any missing evidence.</p>
-          <span>Advisory test plan</span>
-        </li>
-        <li>
-          <h4>Check against full CI</h4>
-          <p>Compare the plan with actual results. Use any missed failures to review the recorded evidence.</p>
-          <span>Observed results</span>
-        </li>
-      </ol>
-
-      <div class="adoption-scope">
-        <p><strong>Working now.</strong> The copyable starter adds a shadow plan to existing CI. The hosted proof shows how to refresh and reuse exact-base Git history and coverage.</p>
-        <p><strong>Adoption guidance.</strong> The two paths describe how to connect your own tests and environment. Keep full CI running as you measure the recommendations.</p>
-      </div>
-      <p class="proof-links adoption-links">
-        <a href="https://github.com/ronaldtebrake/corelate/blob/main/docs/shadow-starter.md">Copy the shadow-mode starter</a>
-        <a href="https://github.com/ronaldtebrake/corelate/blob/main/docs/base-refresh.md">Read the base refresh guide</a>
-      </p>
-    </section>
-
-    <section class="container explorer" id="explore" aria-labelledby="explore-title" data-graph-explorer>
-      <div class="section-intro">
-        <h2 id="explore-title">Try a one-edge control locally</h2>
-        <p>This separate fixture compares a declared dependency, the same plan with one edge removed, and Git history imported by Relate. <a href="https://github.com/ronaldtebrake/corelate#run-the-demo">Run it locally</a>.</p>
-      </div>
-
-      <nav class="scenarios" aria-label="Graph views">
-        <a href="#plan" data-scenario="plan" aria-current="true">Dependency path</a>
-        <a href="#control" data-scenario="control">Edge removed</a>
-        <a href="#history" data-scenario="history">Git history</a>
-      </nav>
-
-      <div class="explorer-grid">
-        <div class="viewer">
-          <div class="viewer-header">
-            <span class="viewer-label"><span aria-hidden="true"></span> Relate visualization</span>
-            <a class="viewer-link" id="open-graph" data-open-graph href="graphs/relate-plan.html" target="_blank" rel="noopener">Open graph in new tab</a>
-          </div>
-          <iframe id="graph-view" data-graph-frame src="graphs/relate-plan.html" title="Relate graph showing the declared dependency path" loading="lazy" referrerpolicy="no-referrer"></iframe>
-        </div>
-
-        <div class="findings" aria-live="polite">
-          <section class="finding" id="plan" aria-labelledby="plan-title" data-finding data-graph="graphs/relate-plan.html" data-frame-title="Relate graph showing the declared dependency path">
-            <p class="outcome outcome-run">Run</p>
-            <h3 id="plan-title">Why this exact test runs</h3>
-            <ul class="reason-steps">
-              <li><code>authorization/access.js</code> belongs to <code>authorization</code>.</li>
-              <li><code>media</code> declares a dependency on <code>authorization</code>. That is the highlighted edge.</li>
-              <li><code>media-behavior</code> uses <code>media</code>, whose <code>media/*</code> inputs include the test file.</li>
-            </ul>
-            <div class="file-result"><span>Selected test</span><code>media/unchanged.test.js</code></div>
-            <p class="test-command"><code>node --test media/unchanged.test.js</code></p>
-            <p class="proof-links"><a href="evidence/selection.json">Graph query and result</a><a href="evidence/head-media.tap.txt">Read the failing test log</a></p>
-            <p>The shadow plan proposes omitting the separate export test.</p>
-            <noscript><a href="graphs/relate-plan.html">Open the dependency graph</a></noscript>
-          </section>
-
-          <section class="finding" id="control" aria-labelledby="control-title" data-finding data-graph="graphs/relate-control.html" data-frame-title="Relate control graph with the dependency edge removed">
-            <p class="outcome outcome-omit">Omitted failure</p>
-            <h3 id="control-title">Remove the edge and the plan misses it</h3>
-            <p>The Git trees stay fixed. Removing the dependency between media and authorization breaks the path to the test.</p>
-            <div class="file-result"><span>Failing test the control would omit</span><code>media/unchanged.test.js</code></div>
-            <p>The same Relate query returns zero rows. The test still fails when the verifier reruns it.</p>
-            <p class="proof-links"><a href="evidence/selection.json">Compare the query results</a><a href="evidence/head-media.tap.txt">Read the failing test log</a></p>
-            <noscript><a href="graphs/relate-control.html">Open the control graph</a></noscript>
-          </section>
-
-          <section class="finding" id="history" aria-labelledby="history-title" data-finding data-graph="graphs/relate-history.html" data-frame-title="Relate graph showing the base commit and CO_CHANGED evidence">
-            <p class="outcome outcome-prioritize">Prioritize</p>
-            <h3 id="history-title">Base history points to the test</h3>
-            <p>Relate’s Git importer finds a base commit that touched both files. The <code>CO_CHANGED</code> relationship supplies a separate reason to prioritize the test.</p>
-            <div class="file-result"><span>Test surfaced by Git history</span><code>media/unchanged.test.js</code></div>
-            <p>Prioritization from co-change is advisory.</p>
-            <noscript><a href="graphs/relate-history.html">Open the Git-history graph</a></noscript>
-          </section>
-        </div>
-      </div>
-      <p class="viewer-tip">Select a node in the graph to inspect its full path and properties.</p>
-    </section>
-
-    <section class="container evidence" id="evidence" aria-labelledby="evidence-title">
-      <div class="section-intro">
-        <h2 id="evidence-title">Test results for the local fixture</h2>
-        <p>The verifier reruns both unchanged tests on the exact base and head Git trees.</p>
-      </div>
-
-      <div class="evidence-grid">
-        <figure class="source-diff">
-          <figcaption><code>authorization/access.js</code></figcaption>
-          <pre><code><span class="removed">− viewer.id === owner.id</span><span class="added">+ viewer.id !== owner.id</span></code></pre>
-        </figure>
-
-        <div class="test-results">
-          <table aria-label="Results from the exact base and head Git trees">
-            <thead>
-              <tr><th scope="col">Test file</th><th scope="col">Base</th><th scope="col">Head</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row"><code>media/unchanged.test.js</code></th>
-                <td><a class="passing" href="evidence/base-media.tap.txt" aria-label="Media test passes on base, view test output">Pass</a></td>
-                <td><a class="failing" href="evidence/head-media.tap.txt" aria-label="Media test fails on head, view test output">Fail</a></td>
-              </tr>
-              <tr>
-                <th scope="row"><code>export/unchanged.test.js</code></th>
-                <td><a class="passing" href="evidence/base-export.tap.txt" aria-label="Export test passes on base, view test output">Pass</a></td>
-                <td><a class="passing" href="evidence/head-export.tap.txt" aria-label="Export test passes on head, view test output">Pass</a></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>CoRelate · Built with Relate</span>
-      <nav aria-label="Project links">
-        <a href="https://relatedb.ai/">Relate</a>
-        <a href="https://github.com/ronaldtebrake/corelate/blob/main/docs/shadow-starter.md">Try it in your CI</a>
-      </nav>
+        <p>Query the original CI graph with Node.js 22 on Apple silicon or Ubuntu 24.04 x64.</p>
+        <pre><code id="run-commands">git clone https://github.com/ronaldtebrake/corelate
+cd corelate
+npm ci
+npm run demo:drupal</code></pre>
+        <p id="copy-status" role="status"></p>
+        <p>Open <a href="http://127.0.0.1:4185/">127.0.0.1:4185</a> and select <strong>Run RelateDB query</strong>.</p>
+        <p>Offline, open <code>site/index.html</code> and select <strong>Replay saved result</strong>.</p>
+      </section>
     </div>
-  </footer>
+    <footer class="about">
+      <a href="https://github.com/ronaldtebrake/corelate">Source on GitHub ↗</a>
+      <a href="legacy.html">Earlier demos</a>
+      <details id="ai-disclosure">
+        <summary>AI disclosure</summary>
+        <p>OpenAI Codex assisted with the code, tests, documentation and video. The narration uses Ronald Tebrake’s saved ElevenLabs voice. RelateDB and Playwright produced the test plan and results.</p>
+      </details>
+    </footer>
+  </main>
 </body>
 </html>

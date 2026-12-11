@@ -1,0 +1,89 @@
+WEBVTT
+
+00:00:00.250 --> 00:00:04.071
+CI spends runner time on tests
+that never reach the change.
+
+00:00:04.390 --> 00:00:08.276
+Here I’m adding a hero component
+to a page in Drupal Canvas.
+
+00:00:08.820 --> 00:00:12.409
+Drupal’s generic link help
+is supposed to stay out of this form.
+
+00:00:13.230 --> 00:00:16.662
+This Playwright test opens the editor
+and checks the link field.
+
+00:00:17.160 --> 00:00:20.554
+On main, CoRelate records
+what each test reaches.
+
+00:00:21.100 --> 00:00:24.265
+We store the tests, requests,
+and methods they reached
+
+00:00:24.265 --> 00:00:26.820
+in one portable RelateDB file.
+
+00:00:27.270 --> 00:00:30.420
+This is the coverage archive
+for one exact revision.
+
+00:00:30.780 --> 00:00:34.277
+A later pull request with the same base
+can reuse the archive.
+
+00:00:34.630 --> 00:00:38.188
+I rolled back the link-field customization
+in a disposable copy.
+
+00:00:38.590 --> 00:00:40.904
+The diff points to one changed method.
+
+00:00:41.470 --> 00:00:43.749
+Now we can ask which tests reached it.
+
+00:00:44.180 --> 00:00:46.954
+Follow both relationships
+into the same method.
+
+00:00:47.370 --> 00:00:49.817
+The pull request job restores main’s archive
+
+00:00:49.817 --> 00:00:51.974
+and applies the diff to a working copy.
+
+00:00:52.320 --> 00:00:53.481
+I’ll run the Cypher now.
+
+00:00:53.950 --> 00:00:56.307
+RelateDB recommends five of the eight tests,
+
+00:00:56.307 --> 00:00:58.617
+including the one from the editor.
+
+00:00:59.180 --> 00:01:01.185
+It reuses the saved coverage.
+
+00:01:01.910 --> 00:01:03.897
+Main’s archive stays unchanged.
+
+00:01:04.930 --> 00:01:07.763
+The graph gives developers
+a test recommendation
+
+00:01:07.763 --> 00:01:10.079
+they can replay and explain
+on the pull request.
+
+00:01:10.960 --> 00:01:13.054
+Both runs caught the same regression.
+
+00:01:14.550 --> 00:01:16.491
+The generic link help appeared again.
+
+00:01:18.870 --> 00:01:22.916
+If saved evidence is missing,
+CI runs all eight tests.

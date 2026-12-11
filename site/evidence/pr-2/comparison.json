@@ -1,0 +1,84 @@
+{
+  "verified": true,
+  "errors": [],
+  "selected": {
+    "cases": {
+      "94": {
+        "title": "Component hovers and clicks",
+        "status": "passed"
+      },
+      "166": {
+        "title": "Shows prop descriptions, but omits link field help",
+        "status": "failed"
+      },
+      "196": {
+        "title": "Can handle empty heading prop in hero component",
+        "status": "passed"
+      },
+      "322": {
+        "title": "The iframe loads the SDC CSS",
+        "status": "passed"
+      },
+      "347": {
+        "title": "Should be able to blur autocomplete without problems. See #3519734",
+        "status": "passed"
+      }
+    },
+    "durationMs": 36113.810000000005,
+    "lines": [
+      94,
+      166,
+      196,
+      322,
+      347
+    ]
+  },
+  "full": {
+    "cases": {
+      "52": {
+        "title": "Layer and Components Panel",
+        "status": "passed"
+      },
+      "94": {
+        "title": "Component hovers and clicks",
+        "status": "passed"
+      },
+      "166": {
+        "title": "Shows prop descriptions, but omits link field help",
+        "status": "failed"
+      },
+      "196": {
+        "title": "Can handle empty heading prop in hero component",
+        "status": "passed"
+      },
+      "251": {
+        "title": "Can delete component with delete key",
+        "status": "passed"
+      },
+      "264": {
+        "title": "Can add a component with slots",
+        "status": "passed"
+      },
+      "322": {
+        "title": "The iframe loads the SDC CSS",
+        "status": "passed"
+      },
+      "347": {
+        "title": "Should be able to blur autocomplete without problems. See #3519734",
+        "status": "passed"
+      }
+    },
+    "durationMs": 40785.071,
+    "lines": [
+      52,
+      94,
+      166,
+      196,
+      251,
+      264,
+      322,
+      347
+    ]
+  },
+  "missed": []
+}
