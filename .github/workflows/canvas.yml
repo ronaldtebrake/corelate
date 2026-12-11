@@ -1,0 +1,130 @@
+name: Drupal Canvas proof
+on:
+  push:
+    branches: [codex/canvas-ci-base]
+  pull_request:
+    branches: [codex/canvas-ci-base]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  canvas:
+    name: ${{ github.event_name == 'push' && 'Save Playwright traces in RelateDB' || 'Compare selected and full Playwright runs' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+      MERGE: ${{ github.sha }}
+      DO_NOT_TRACK: 1
+    defaults:
+      run:
+        working-directory: tools
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE }}
+          path: tools
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.sha }}
+          path: subject
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd, mbstring, pdo_sqlite, sqlite3, intl, zip
+          coverage: ${{ github.event_name == 'push' && 'pcov' || 'none' }}
+          tools: composer:v2
+      - name: Install pinned Drupal Canvas and Chromium
+        run: |
+          echo "SITE=$RUNNER_TEMP/site" >> "$GITHUB_ENV"
+          echo "PROOF=$RUNNER_TEMP/proof" >> "$GITHUB_ENV"
+          npm ci
+          bash examples/canvas-ci/install/install.sh "$RUNNER_TEMP/site"
+
+      - name: Run the entire Chromium spec once and save the graph
+        if: github.event_name == 'push'
+        run: |
+          CAPTURE_COVERAGE=1 bash examples/canvas-ci/runner/run.sh "$SITE" "$PROOF"
+          node examples/canvas-ci/graph.mjs capture "$PROOF" "$SITE"
+          node examples/canvas-ci/graph.mjs seal "$PROOF" "$SITE"
+          echo '### All eight Canvas tests passed. Saved coverage for this exact revision.' >> "$GITHUB_STEP_SUMMARY"
+          cat "$PROOF/archive/receipt.json" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: canvas-base-${{ env.BASE }}
+          path: ${{ runner.temp }}/proof/archive
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
+
+      - name: Find a successful base push for the exact merge parent
+        if: github.event_name == 'pull_request'
+        id: lookup
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=push&head_sha=$BASE&status=success" \
+            | jq -r '.workflow_runs[] | select(.path == ".github/workflows/canvas.yml" and .head_branch == "codex/canvas-ci-base" and .head_sha == env.BASE and .head_repository.full_name == env.GITHUB_REPOSITORY) | .id' | head -1)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.lookup.outputs.id != ''
+        continue-on-error: true
+        with:
+          name: canvas-base-${{ env.BASE }}
+          run-id: ${{ steps.lookup.outputs.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/proof/archive
+      - name: Query a copy of the saved graph with the real PR diff
+        if: github.event_name == 'pull_request'
+        env:
+          PRODUCER_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ steps.lookup.outputs.id }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git -C ../subject rev-parse HEAD^2)" = "$PR_HEAD"
+          mkdir -p "$PROOF"
+          node examples/canvas-ci/graph.mjs plan "$PROOF" "$SITE" ../subject || echo '{"mode":"full","reason":"Graph planning failed"}' > "$PROOF/plan.json"
+          jq '{mode,method,selected,all,witness}' "$PROOF/plan.json"
+          hook=src/Hook/ReduxIntegratedFieldWidgetsHooks.php
+          cp "../subject/examples/canvas-ci/canvas/$hook" "$SITE/web/modules/contrib/canvas/$hook"
+      - name: Run only the tests returned by Cypher
+        if: github.event_name == 'pull_request'
+        run: |
+          if jq -e '.mode == "selected"' "$PROOF/plan.json"; then
+            mapfile -t lines < <(jq -r '.selected[]' "$PROOF/plan.json")
+            status=0
+            bash examples/canvas-ci/runner/run.sh "$SITE" "$PROOF/selected" "${lines[@]}" || status=$?
+            echo "$status" > "$PROOF/selected/exit-code"
+          fi
+      - name: Run the full spec as an independent control
+        if: github.event_name == 'pull_request'
+        run: |
+          status=0
+          bash examples/canvas-ci/runner/run.sh "$SITE" "$PROOF/full" || status=$?
+          echo "$status" > "$PROOF/full/exit-code"
+      - name: Verify the exact assertion and check for missed failures
+        if: github.event_name == 'pull_request'
+        run: node examples/canvas-ci/compare.mjs "$PROOF"
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'pull_request'
+        with:
+          name: canvas-comparison-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/proof/plan.json
+            ${{ runner.temp }}/proof/pr.rl
+            ${{ runner.temp }}/proof/comparison.json
+          retention-days: 90
+          overwrite: true
