@@ -1,11 +1,6 @@
-.venv/
-__pycache__/
-.pytest_cache/
-*.egg-info/
 .corelate/
 *.rl
 *.rl.*
 !site/evidence/pr-2/main.rl
-build/
-dist/
 node_modules/
+corelate-*.tgz

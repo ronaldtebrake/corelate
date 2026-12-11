@@ -4,15 +4,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fixture } from '../examples/demo.js';
+import { fixture } from './fixtures.js';
 import { git, inventory } from '../src/inventory.js';
-import { composerFacts } from '../src/cablecar/composer.js';
-import { readPlaywrightTrace } from '../src/cablecar/playwright-trace.js';
 import { checksum } from '../src/config.js';
 import { trial } from '../src/trial.js';
 import { writeJSON, publish, verify } from '../src/planner.js';
 
-function setup(t, { source = 'authorization/access.js', historicalTest = 'export/unchanged.test.js', files = {} } = {}) {
+function setup(t, { source = 'authorization/access.js', updated = 'changed special_anchor', historicalTest = 'export/unchanged.test.js', files = {} } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'corelate-trial-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const repo = path.join(dir, 'repo'); fixture(repo);
@@ -37,7 +35,7 @@ function setup(t, { source = 'authorization/access.js', historicalTest = 'export
   writeJSON(path.join(staging, 'evidence.json'), {});
   fs.writeFileSync(path.join(staging, 'report.html'), 'Synthetic native-schema fixture');
   const history = path.join(dir, 'history'); publish(staging, history, 'git-enrichment');
-  fs.writeFileSync(path.join(repo, 'authorization/access.js'), 'changed special_anchor');
+  fs.writeFileSync(path.join(repo, source), updated);
   git(repo, 'add', '.'); git(repo, 'commit', '-qm', 'PR change');
   const jobs = [
     { id: 'direct', inputs: ['authorization/access.js'], binding_complete: true },
@@ -93,30 +91,29 @@ test('literal supplement retains compound identifier matches missed by full-text
   assert.equal(result.search_audit[0].literal_files, 2);
 });
 
-test('package dependencies select exact module references while lockfile history stays contextual', t => {
-  const lock = 'cms/composer.lock';
-  const manifest = 'cms/modules/export_ui/composer.json';
-  const descriptor = 'cms/modules/export_ui/export_ui.info.yml';
-  const related = 'cms/features/export-settings.feature';
-  const unrelated = 'cms/features/other.feature';
+test('a root Composer change selects Drupal custom module references while lockfile history stays contextual', t => {
+  const lock = 'composer.lock';
+  const manifest = 'web/modules/custom/export_ui/composer.json';
+  const descriptor = 'web/modules/custom/export_ui/export_ui.info.yml';
+  const related = 'tests/features/export-settings.feature';
+  const unrelated = 'tests/features/other.feature';
   const locked = reference => JSON.stringify({ packages: [
     { name: 'upstream/exporter', version: '1.0.0', source: { reference } },
     { name: 'upstream/other', version: '2.0.0' }
   ] }, null, 2);
-  const input = setup(t, { source: lock, historicalTest: unrelated, files: {
+  const input = setup(t, { source: lock, updated: locked('after'), historicalTest: unrelated, files: {
     [lock]: locked('before'),
     [manifest]: '{\n  "require": {\n    "upstream/exporter": "^1.0"\n  }\n}\n',
     [descriptor]: 'type: module\n',
+    'web/modules/contrib/export_ui_other/composer.json': '{"require":{"upstream/exporter":"^1.0"}}',
+    'web/modules/contrib/export_ui_other/export_ui_other.info.yml': 'type: module\n',
     [related]: 'Feature: Export settings\n  Given I enable the module "export_ui"\n',
     [unrelated]: 'Feature: Other\n  # Given I enable the module "export_ui"\n  Given I enable the module "export_ui_other"\n'
   } });
-  fs.writeFileSync(path.join(input.repo, lock), locked('after'));
-  git(input.repo, 'add', '.');
-  git(input.repo, 'commit', '-qm', 'Update locked reference');
-  const composer = composerFacts(input.repo, 'cms/', inventory(input.repo, input.base), inventory(input.repo, 'HEAD'), [lock]);
   const jobs = [related, unrelated].map(file => ({ id: file, inputs: [file], binding_complete: true }));
-  const result = trial({ ...input, composer, jobs, anchors: [] });
-  assert.deepEqual(composer.packages.map(pkg => pkg.name), ['upstream/exporter']);
+  const result = trial({ ...input, jobs, anchors: [] });
+  assert.deepEqual(result.composer.packages.map(pkg => pkg.name), ['upstream/exporter']);
+  assert.deepEqual(result.composer.requirements.map(module => module.manifest), [manifest]);
   const [selected, omitted] = result.decisions;
   assert.equal(selected.decision, 'prioritize');
   assert.deepEqual(selected.reasons.packageMatches[0].lines, [{ line: 2, text: 'Given I enable the module "export_ui"' }]);
@@ -126,6 +123,19 @@ test('package dependencies select exact module references while lockfile history
   assert.equal(omitted.decision, 'propose_omit');
   assert.equal(omitted.reasons.lockfileHistory[0].seed, lock);
   assert.equal(omitted.reasons.historical.length, 0);
+});
+
+test('a nested lockfile is only treated as the project lock when supplied explicitly', t => {
+  const lock = 'tools/composer.lock';
+  const input = setup(t, { source: lock, updated: '{"packages":[],"packages-dev":[]}', files: {
+    'composer.lock': '{"packages":[]}',
+    [lock]: '{"packages":[]}'
+  } });
+  assert.equal(trial(input).composer, null);
+  const composer = { lock, packages: [], requirements: [] };
+  const explicit = trial({ ...input, composer, output: input.output + '-explicit' });
+  assert.deepEqual(explicit.composer, composer);
+  assert.deepEqual(explicit.decisions.find(job => job.id === 'historical').reasons.lockfileHistory.map(hit => hit.seed), [lock]);
 });
 
 test('source-checked paths can resolve JavaScript test inputs to a changed file', t => {
@@ -153,51 +163,54 @@ test('source-checked paths can resolve JavaScript test inputs to a changed file'
   assert.throws(() => trial({ ...input, output: input.output + '-mismatch', jobs, anchors: [], dependencies }), /does not match media\/helper.js line 2/);
 });
 
-test('a Playwright browser trace selects its exact spec only through a changed dependency route', t => {
-  const routeFile = 'web/routes.yml';
-  const input = setup(t, { files: { [routeFile]: "preview:\n  path: '/profile/{profile}/preview'\n  handler: profile.preview\n" } });
+test('normalized Playwright requests match only the changed Drupal route and method', t => {
+  const routeFile = 'web/modules/custom/article_preview/article_preview.routing.yml';
+  const controller = 'web/modules/custom/article_preview/src/Controller/PreviewController.php';
+  const handler = "_controller: '\\Drupal\\article_preview\\Controller\\PreviewController::view'";
+  const spec = 'tests/article-preview.spec.ts';
+  const source = "test('Preview article', async ({ page }) => { await page.goto('/node/3/preview'); });\n";
+  const preview = title => `<?php
+namespace Drupal\\article_preview\\Controller;
+class PreviewController {
+  public function view() { return ['#markup' => '${title}']; }
+}
+`;
+  const input = setup(t, { source: controller, updated: preview('Updated preview'), files: {
+    [controller]: preview('Article preview'),
+    [routeFile]: "article_preview.view:\n  path: '/node/{node}/preview'\n  defaults:\n    " + handler + "\n",
+    [spec]: source
+  } });
   const head = inventory(input.repo, input.head).commit;
-  const file = 'profile-preview.spec.ts';
-  const source = "test('hover preview', async () => {});\n";
-  fs.writeFileSync(path.join(input.dir, file), source);
-  const receiptFile = path.join(input.dir, 'receipt.json');
-  writeJSON(receiptFile, { head, pull_request: 42,
-    test: { file, line: 1, title: 'hover preview', project: 'standard', temporary: true, sha256: checksum(source) } });
-  const origin = 'http://test-abcd.cablecar.localhost:43139';
-  fs.writeFileSync(path.join(input.dir, '1-trace.trace'), JSON.stringify({ type: 'context-options',
-    title: 'corelate/' + file + ':1 › profile tests › hover preview', options: { baseURL: origin } }) + '\n');
-  const request = (url, status) => ({ type: 'resource-snapshot', snapshot: { request: { url, method: 'POST' }, response: { status } } });
-  let traceNumber = 0;
-  function traceWith(requests) {
-    fs.writeFileSync(path.join(input.dir, '1-trace.network'), requests.map(row => JSON.stringify(row)).join('\n') + '\n');
-    const archive = path.join(input.dir, 'trace-' + ++traceNumber + '.zip');
-    execFileSync('zip', ['-q', archive, '1-trace.trace', '1-trace.network'], { cwd: input.dir });
-    return readPlaywrightTrace({ archive, receiptFile, pr: { number: 42, head } }).evidence;
-  }
   const dependencies = { version: 1, head, paths: [{
-    id: 'profile-preview',
-    seed: { file: 'authorization/access.js' },
-    steps: [{ name: 'Preview handler', file: routeFile, line: 3, text: 'handler: profile.preview' }],
-    literals: ['preview'],
-    route: { step: 0, line: 2, path: '/profile/{profile}/preview' }
+    id: 'article-preview',
+    seed: { file: controller },
+    steps: [{ name: 'Preview controller', file: routeFile, line: 4, text: handler }],
+    literals: [],
+    route: { step: 0, line: 2, path: '/node/{node}/preview', method: 'GET' }
   }] };
   const unrelated = [
-    request(origin + '/profile/3/settings', 200),
-    request(origin + '/profile/3/preview/extra', 200),
-    request(origin + '/profile/3/preview', 404),
-    request('https://example.invalid/profile/3/preview', 200),
+    { method: 'GET', path: '/node/3/edit', status: 200 },
+    { method: 'GET', path: '/node/3/preview/extra', status: 200 },
+    { method: 'POST', path: '/node/3/preview', status: 200 }
   ];
-  const positive = traceWith([...unrelated, request(origin + '/profile/3/preview?token=discarded', 200)]);
-  assert.equal(positive.requests.length, 3);
-  assert.ok(!JSON.stringify(positive).includes('discarded'));
-  const result = trial({ ...input, dependencies, playwright: positive });
+  const matched = { method: 'GET', path: '/node/3/preview', status: 200 };
+  const playwright = {
+    test: { file: spec, line: 1, title: 'Preview article', project: 'chromium', temporary: false, sha256: checksum(source) },
+    archive_sha256: checksum('preview trace'),
+    requests: [...unrelated, matched]
+  };
+  const result = trial({ ...input, dependencies, playwright });
   assert.equal(result.playwright.decision, 'prioritize');
-  assert.equal(result.playwright.test.file, file);
-  assert.deepEqual(result.playwright.evidence[0].request, { method: 'POST', path: '/profile/3/preview', status: 200 });
-  assert.equal(result.playwright.evidence[0].route.line, 2);
+  assert.deepEqual(result.playwright.test, playwright.test);
+  assert.equal(result.playwright.trace_sha256, playwright.archive_sha256);
+  assert.equal(result.playwright.requests_considered, 4);
+  assert.deepEqual(result.playwright.evidence, [{
+    id: 'article-preview', request: matched, route: { file: routeFile, ...dependencies.paths[0].route }
+  }]);
   verify(input.output);
 
-  const control = trial({ ...input, output: input.output + '-control', dependencies, playwright: traceWith(unrelated) });
+  const control = trial({ ...input, output: input.output + '-control', dependencies,
+    playwright: { ...playwright, archive_sha256: checksum('unrelated trace'), requests: unrelated } });
   assert.equal(control.playwright.decision, 'no_signal');
   assert.deepEqual(control.playwright.evidence, []);
 });
@@ -271,7 +284,7 @@ test('base line coverage connects a changed file to its exact traced case', t =>
   writeJSON(jobsFile, [
     { id: 'phpunit', runner: 'phpunit', inputs: [cases], binding_complete: true },
     { id: 'playwright', runner: 'playwright', inputs: [cases], binding_complete: true },
-    { id: 'implicit-behat', inputs: [cases], binding_complete: true }
+    { id: 'unlabelled', inputs: [cases], binding_complete: true }
   ]);
   writeJSON(anchorsFile, []);
   const result = JSON.parse(execFileSync(process.execPath, ['src/cli.js', 'trial', '--repo', input.repo,
@@ -279,9 +292,9 @@ test('base line coverage connects a changed file to its exact traced case', t =>
     '--jobs', jobsFile, '--anchors', anchorsFile, '--base-traces', receiptFile], { encoding: 'utf8' }));
   assert.deepEqual(result.base_runtime.tests.map(test => test.decision), ['prioritize', 'no_signal']);
   assert.deepEqual(result.base_runtime.tests[0].evidence, [{ coverage: { file: 'authorization/access.js', lines: [1] } }]);
-  assert.deepEqual(result.base_runtime.tests[0].jobs, ['phpunit']);
+  assert.deepEqual(result.base_runtime.tests[0].jobs, ['phpunit', 'unlabelled']);
   assert.deepEqual(result.decisions.map(job => [job.id, job.decision]), [
-    ['phpunit', 'prioritize'], ['playwright', 'propose_omit'], ['implicit-behat', 'propose_omit']
+    ['phpunit', 'prioritize'], ['playwright', 'propose_omit'], ['unlabelled', 'prioritize']
   ]);
   verify(input.output);
 

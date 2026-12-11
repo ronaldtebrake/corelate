@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { createReadStream, realpathSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { replayDrupalEditor } from './replay-drupal-editor.mjs';
 
 const host = '127.0.0.1';
@@ -86,11 +86,4 @@ export async function startWalkthrough({ port = 4185 } = {}) {
   server.listen(port, host);
   await once(server, 'listening');
   return server;
-}
-
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  const port = process.argv[2] ?? '4185';
-  if (!/^\d{1,5}$/.test(port) || Number(port) > 65535) throw new Error('Expected a local port number.');
-  const server = await startWalkthrough({ port: Number(port) });
-  console.log(`CoRelate walkthrough at http://${host}:${server.address().port}/`);
 }

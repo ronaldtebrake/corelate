@@ -5,7 +5,10 @@ import { inspect } from './inventory.js';
 import { plan, readJSON, verify } from './planner.js';
 import { compare } from './validation.js';
 
-const help = `CoRelate: inspectable shadow planning. Never executes test commands.
+const help = `CoRelate — test selection with RelateDB
+  demo     [--port 4185]    Run the bundled live query on localhost
+
+Advisory commands read committed Git trees and never execute test commands.
   inspect  --repo PATH [--revision HEAD]
   plan     --repo PATH --base REV [--head HEAD] --config FILE --output NEW_DIRECTORY [--turbo-trace FILE]
   explain  --snapshot DIRECTORY --task ID
@@ -14,21 +17,26 @@ const help = `CoRelate: inspectable shadow planning. Never executes test command
   verify   --snapshot DIRECTORY
   enrich   --repo PATH --output NEW_DIRECTORY [--relate relate] [--max-commits 100]
   trial    --repo PATH --base REV --head REV --jobs FILE --anchors FILE --history DIRECTORY --output NEW_DIRECTORY [--dependencies FILE] [--base-traces FILE]
-  cablecar PR_NUMBER [--output NEW_DIRECTORY] [--mirror BARE_REPO] [--max-commits 1000]
-                     [--relate PATH] [--python PATH] [--base REV --head REV] [--history DIRECTORY] [--dependencies FILE]
-                     [--base-traces FILE] [--playwright-trace ZIP --trace-receipt FILE]
-  shadow-ci --snapshot CABLECAR_SNAPSHOT --mirror BARE_REPO --output NEW_DIRECTORY
 Snapshots include plan.json, graph.rl, graph.json, report.html and checksums.
 `;
 try {
   const { values: args, positionals } = parseArgs({ allowPositionals: true, options: Object.fromEntries([
-    'repo', 'revision', 'base', 'head', 'config', 'output', 'budget', 'snapshot', 'task', 'expect', 'results', 'relate', 'max-commits', 'jobs', 'anchors', 'history', 'mirror', 'python', 'dependencies', 'base-traces', 'playwright-trace', 'trace-receipt', 'turbo-trace'
+    'repo', 'revision', 'base', 'head', 'config', 'output', 'budget', 'snapshot', 'task', 'expect', 'results', 'relate', 'max-commits', 'jobs', 'anchors', 'history', 'port', 'dependencies', 'base-traces', 'turbo-trace'
   ].map(name => [name, { type: 'string' }]).concat([['help', { type: 'boolean', short: 'h' }]])) });
   const command = positionals[0];
   const required = (...names) => { for (const name of names) if (!args[name]) throw new Error(`--${name} is required`); };
   let result;
   if (!command || args.help) console.log(help);
-  else if (command === 'inspect') result = inspect(args.repo ?? '.', args.revision ?? 'HEAD');
+  else if (command === 'demo') {
+    const port = args.port ?? positionals[1] ?? '4185';
+    if (positionals.length > (args.port === undefined ? 2 : 1) || !/^\d{1,5}$/.test(port) || Number(port) > 65535) {
+      throw new Error('use corelate demo [--port 0-65535]');
+    }
+    const { startWalkthrough } = await import('../examples/serve-canvas-walkthrough.mjs');
+    const server = await startWalkthrough({ port: Number(port) });
+    const { address, port: bound } = server.address();
+    console.log(`CoRelate walkthrough at http://${address}:${bound}/`);
+  } else if (command === 'inspect') result = inspect(args.repo ?? '.', args.revision ?? 'HEAD');
   else if (command === 'plan') {
     required('base', 'config', 'output');
     result = plan({ repo: args.repo ?? '.', base: args.base, head: args.head, config: readJSON(args.config), output: args.output,
@@ -43,18 +51,6 @@ try {
     const { trial } = await import('./trial.js');
     result = trial({ repo: args.repo ?? '.', base: args.base, head: args.head, jobs: readJSON(args.jobs), anchors: readJSON(args.anchors),
       dependencies: args.dependencies ? readJSON(args.dependencies) : null, baseTraces: args['base-traces'], history: args.history, output: args.output });
-  } else if (command === 'cablecar') {
-    if (positionals.length !== 2 || !/^\d+$/.test(positionals[1])) throw new Error('usage: corelate cablecar PR_NUMBER');
-    const { cableCar } = await import('./cablecar/index.js');
-    result = cableCar({ number: Number(positionals[1]), mirror: args.mirror, base: args.base, head: args.head,
-      history: args.history, output: args.output, relate: args.relate, python: args.python,
-      dependencies: args.dependencies ? readJSON(args.dependencies) : null,
-      baseTraces: args['base-traces'], playwrightTrace: args['playwright-trace'], traceReceipt: args['trace-receipt'],
-      maxCommits: Number(args['max-commits'] ?? 1000), progress: message => console.error(message) });
-  } else if (command === 'shadow-ci') {
-    required('snapshot', 'mirror', 'output');
-    const { shadowCI } = await import('./shadow-ci.js');
-    result = shadowCI({ snapshot: args.snapshot, mirror: args.mirror, output: args.output });
   } else if (['explain', 'check', 'validate', 'verify'].includes(command)) {
     required('snapshot');
     result = verify(args.snapshot);
@@ -76,6 +72,8 @@ try {
   } else throw new Error(`unknown command ${command}`);
   if (result !== undefined) console.log(JSON.stringify(result, null, 2));
 } catch (error) {
-  console.error(`corelate: ${error.message}. Keep full CI running; no omission plan was approved.`);
+  const hint = error.code === 'EADDRINUSE' ? ' Try corelate demo --port 0.' :
+    ' Keep full CI running if planning fails.';
+  console.error(`corelate: ${error.message}.${hint}`);
   process.exitCode = 2;
 }

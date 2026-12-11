@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fixture, demoConfig } from '../examples/demo.js';
-import { git } from '../src/inventory.js';
+import { fixture, demoConfig } from './fixtures.js';
+import { git, inspect } from '../src/inventory.js';
 import { plan, readJSON, verify, key } from '../src/planner.js';
 import { Store } from '../src/store.js';
 import { compare } from '../src/validation.js';
@@ -129,4 +129,25 @@ test('CLI expectations fail on unknown tasks', t => {
   const f = setup(t); f.run();
   const expected = path.join(f.directory, 'expect.json'); fs.writeFileSync(expected, '{"missing":"run"}');
   assert.throws(() => execFileSync(process.execPath, ['src/cli.js', 'check', '--snapshot', path.join(f.directory, 'snapshot'), '--expect', expected]), e => e.status === 1);
+});
+
+test('inspect reads committed npm and Composer scripts without running or inferring coverage', t => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'corelate-inspect-'));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const base = fixture(repo, {
+    'package.json': JSON.stringify({ scripts: { test: 'touch unexpected' } }),
+    'app/composer.json': JSON.stringify({ scripts: { test: ['@phpunit', '@lint'], lint: 'phpstan', empty: [] } }),
+    'broken/composer.json': '{',
+    '.github/workflows/test.yml': 'name: test'
+  });
+  fs.writeFileSync(path.join(repo, 'package.json'), '{}');
+  const data = inspect(repo);
+  assert.equal(data.commit, base);
+  assert.deepEqual(data.ci_files, ['.github/workflows/test.yml']);
+  assert.deepEqual(data.task_candidates.map(({ id, command, cwd }) => [id, command, cwd]), [
+    ['app/composer.json:test', ['@phpunit', '@lint'], 'app'],
+    ['app/composer.json:lint', 'phpstan', 'app'],
+    ['package.json:test', 'touch unexpected', '.'],
+  ]);
+  assert.equal(fs.existsSync(path.join(repo, 'unexpected')), false);
 });

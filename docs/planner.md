@@ -1,38 +1,75 @@
-# CoRelate planner CLI
+# Use CoRelate in a Git repository
 
-The [Drupal walkthrough](../README.md) shows method-level selection for Playwright. CoRelate also has a general CLI for evaluating which tasks CI could omit. Start with one test lane. Run the existing suite while you compare the plan with independent results.
+The [Drupal demo](../README.md#run-the-live-query) queries recorded method coverage. The general planner works with committed Git trees and a reviewed set of dependencies. It builds a RelateDB graph and explains which CI tasks a change reaches. It never runs project scripts. Keep full CI enabled while you compare the proposed selection with actual outcomes.
 
-## Verify the planner locally
+## Check the package in isolation
 
-From the checkout after `npm ci`, run the self-contained control.
+After `npm ci` in the CoRelate checkout, run `npm run test:package`. This installs the actual tarball in a temporary project. A change to an access check breaks an unchanged media test. CoRelate proposes running just that test. The harness runs the selected and full sets, compares failures, then checks that an unknown file keeps both tests. It also opens the bundled Drupal graph through the installed CLI.
 
-```sh
-demo_dir=$(mktemp -d)
-npm run demo:control -- "$demo_dir/plan"
-node examples/verify-demo.js "$demo_dir/plan"
-node src/cli.js explain --snapshot "$demo_dir/plan" --task media-behavior
-node src/cli.js verify --snapshot "$demo_dir/plan"
-node src/cli.js validate --snapshot "$demo_dir/plan" --results "$demo_dir/plan-evidence/results.json"
-```
+## Install the local build
 
-Open `$demo_dir/plan/report.html` to follow the dependency path. The fixture runs two unchanged tests against two Git trees. With a reviewed dependency edge, the planner retains the failing media test. Removing that edge makes the query miss it. The independent verifier catches this mistake. That is why a complete inventory and comparison against full CI matter.
-
-## What the planner checks
-
-- The Git inventories identify changes on both trees, including deletions, renames and file modes.
-- The [embedded Relate SDK](https://relatedb.ai/docs/guides/embed/node/) stores the evidence in `graph.rl`. Cypher resolves dependency paths and the planner applies prerequisites and whole-job constraints.
-- Unknown inputs, missing inventory entries and exhausted traversal budgets retain work. Git history can add a reason to run a task. It cannot authorize skipping one.
-- The snapshot includes the plan, checksums and a report. Validation uses results for the tested revision. Its duration estimates still need confirmation in CI.
-
-## Use your repository
-
-Start with the [shadow workflow and policy](shadow-starter.md). Include shared helpers, configuration, CI definitions, lockfiles, fixtures and environment-specific inputs. Keep the existing checks required while reviewing proposed omissions. See [refreshing base evidence](base-refresh.md) and [optional source analysis](source-ingestion.md).
-
-For an optional local history check, install [Relate CLI 1.4.0](https://relatedb.ai/docs/get-started/agent-quickstart/#install-a-pinned-relate) and its Git extension, then use the same directory as above.
+From the CoRelate checkout, create an npm tarball. Pass the resulting absolute path to the other project's package manager. These instructions use a local build and require no registry release of CoRelate.
 
 ```sh
-relate extension install git-to-graph --version 0.14.0
-node examples/demo-history.js "$demo_dir/plan"
+npm pack
 ```
 
-Inspect `$demo_dir/plan-native-history/trial/report.html`. The history check uses a separate store so its co-change evidence stays distinct from the policy used for omissions.
+In a project with an existing `package.json`, run the following with the path to your tarball. This adds a development dependency and updates the project's lockfile.
+
+```sh
+npm install --save-dev /absolute/path/to/corelate-0.1.0.tgz
+./node_modules/.bin/corelate inspect
+```
+
+For a read-only evaluation of any Git repository, including a PHP project with no npm setup, run the CLI directly from the CoRelate checkout after `npm ci`.
+
+```sh
+node src/cli.js inspect --repo /absolute/path/to/project
+```
+
+`inspect` reads tracked npm and Composer scripts and lists CI files at `HEAD`. These are candidates for review. The planner needs an explicit map of which files each task depends on. Uncommitted edits are outside the comparison.
+
+## Plan a diff
+
+The package check uses the following policy. For a real project, adapt the paths, dependencies and jobs. Save the reviewed policy as `corelate.json` in the target project. Only mark an inventory or task complete after checking all inputs, including shared setup, configuration, fixtures and lockfiles. Start with `false` when unsure.
+
+```json
+{
+  "version": 1,
+  "inventory_complete": true,
+  "components": {
+    "authorization": { "inputs": ["authorization/*"] },
+    "media": { "inputs": ["media/*"], "depends_on": ["authorization"] },
+    "export": { "inputs": ["export/*"] }
+  },
+  "tasks": {
+    "media-behavior": {
+      "command": "node --test media/unchanged.test.js",
+      "components": ["media"], "complete": true, "job": "media"
+    },
+    "report-export": {
+      "command": "node --test export/unchanged.test.js",
+      "components": ["export"], "complete": true, "job": "export"
+    }
+  }
+}
+```
+
+Run these commands from the target repository after installing the package. This example compares the last two commits. For a PR, use the actual base and tested revisions available in your clone. Pick a fresh output directory for each plan.
+
+```sh
+cli=./node_modules/.bin/corelate
+out=$(mktemp -d)
+"$cli" plan --base HEAD~1 --head HEAD --config corelate.json --output "$out/plan"
+"$cli" explain --snapshot "$out/plan" --task media-behavior
+"$cli" verify --snapshot "$out/plan"
+```
+
+Open `$out/plan/report.html` to see the paths behind each choice. With this policy, editing `authorization/access.js` reaches `media-behavior` through the media component. The separate export task gets `would_skip`. Editing an unowned file keeps both tasks.
+
+- Patterns are relative to the repository root. `*` spans directories and `?` matches one character. Use `global_inputs` for changes that require every task.
+- CoRelate queries both Git trees through the embedded Relate SDK. It retains prerequisites and tasks that share a job. Incomplete inventories, unresolved changes and exhausted graph searches keep the full run.
+- The snapshot includes `graph.rl`, `plan.json`, the policy and checksums. `would_skip` is a recommendation. The output keeps `full_ci_required: true`. If planning or verification fails, run the full suite.
+- `validate --snapshot DIR --results FILE` checks observed jobs against the tested commit and tree. The [validation code](../src/validation.js) reports omitted failures and missing outcomes.
+
+The installed `corelate demo` command always opens the included PR #2 graph. To extend your own CI analysis, see [optional base traces](base-refresh.md) and [Turbo evidence](source-ingestion.md).

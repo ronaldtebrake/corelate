@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { readBlobs } from '../inventory.js';
+import { readBlobs } from './inventory.js';
 
 const isFile = entry => entry?.kind === 'blob' && ['100644', '100755'].includes(entry.mode);
 
@@ -21,8 +21,8 @@ function lockedPackages(text) {
     .map(record => [record.name, { record, section }])));
 }
 
-export function composerFacts(repo, root, before, after, changedPaths) {
-  const lock = root + 'composer.lock';
+export function drupalComposerFacts(repo, before, after, changedPaths) {
+  const lock = 'composer.lock';
   if (!changedPaths.includes(lock)) return null;
   const lockFiles = [before.files[lock], after.files[lock]];
   if (lockFiles.some(entry => entry && !isFile(entry))) return { lock, packages: [], requirements: [] };
@@ -42,7 +42,8 @@ export function composerFacts(repo, root, before, after, changedPaths) {
   });
   if (!packages.length) return { lock, packages, requirements: [] };
 
-  const manifests = Object.keys(after.files).sort().filter(file => file.startsWith(root) && file.endsWith('/composer.json') && isFile(after.files[file]));
+  const manifests = Object.keys(after.files).sort().filter(file =>
+    file.startsWith('web/modules/custom/') && file.endsWith('/composer.json') && isFile(after.files[file]));
   const modules = manifests.flatMap(manifest => {
     const dir = path.posix.dirname(manifest);
     const name = path.posix.basename(dir);

@@ -45,10 +45,14 @@ export function inspect(repo, revision = 'HEAD') {
   const inv = inventory(repo, revision);
   const candidates = [];
   for (const [file, fact] of Object.entries(inv.files)) {
-    if (path.basename(file) !== 'package.json' || !['100644', '100755'].includes(fact.mode)) continue;
+    const manifest = path.posix.basename(file);
+    if (!['package.json', 'composer.json'].includes(manifest) || !['100644', '100755'].includes(fact.mode)) continue;
     try {
       const data = JSON.parse(git(repo, 'cat-file', 'blob', fact.blob));
-      for (const [name, command] of Object.entries(data.scripts ?? {})) {
+      if (!data.scripts || typeof data.scripts !== 'object' || Array.isArray(data.scripts)) continue;
+      for (const [name, command] of Object.entries(data.scripts)) {
+        const commands = manifest === 'composer.json' && Array.isArray(command) ? command : [command];
+        if (!commands.length || !commands.every(step => typeof step === 'string' && step.trim())) continue;
         candidates.push({ id: `${file}:${name}`, command, cwd: path.posix.dirname(file), evidence: file, status: 'candidate; requires review' });
       }
     } catch { /* Malformed metadata cannot establish a task boundary. */ }

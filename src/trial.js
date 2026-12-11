@@ -7,9 +7,10 @@ import { checksum, digest } from './config.js';
 import { readJSON, writeJSON, publish, verify } from './planner.js';
 import { dependencyPaths, routeDeclarationMatches } from './dependencies.js';
 import { readBaseTraces } from './base-traces.js';
+import { drupalComposerFacts } from './drupal-composer.js';
 
 // Deliberately separate from plan(): proposed omissions do not authorize CI skipping.
-export function trial({ repo, base, head, jobs, anchors, composer = null, dependencies = null, playwright = null, baseTraces, history, output, anchorSource = 'explicit literal anchors' }) {
+export function trial({ repo, base, head, jobs, anchors, composer: suppliedComposer, dependencies = null, playwright = null, baseTraces, history, output, anchorSource = 'explicit literal anchors' }) {
   if (fs.existsSync(output)) throw new Error('output exists');
   const baseInv = inventory(repo, base), headInv = inventory(repo, head);
   verify(history);
@@ -26,6 +27,7 @@ export function trial({ repo, base, head, jobs, anchors, composer = null, depend
     }
   }
   const changed = [...new Set([...Object.keys(baseInv.files), ...Object.keys(headInv.files)])].filter(p => baseInv.files[p]?.blob !== headInv.files[p]?.blob || baseInv.files[p]?.mode !== headInv.files[p]?.mode).sort();
+  const composer = suppliedComposer === undefined ? drupalComposerFacts(repo, baseInv, headInv, changed) : suppliedComposer;
   const paths = dependencyPaths(repo, headInv, dependencies, changed, composer);
   const baseRuntime = baseTraces ? readBaseTraces(repo, baseInv, headInv, baseTraces) : null;
   if (baseRuntime) {

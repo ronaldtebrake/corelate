@@ -130,29 +130,23 @@ export function publish(staging, output, kind = 'plan') {
 }
 export function verify(directory) {
   const manifest = readJSON(path.join(directory, 'manifest.json'));
-  const required = manifest.kind === 'cablecar-impact'
-    ? ['pr.json', 'jobs.json', 'anchors.json', 'impact.html', 'impact.cypher', 'impact-view.json', 'run-files.md', 'run-files.json']
-    : manifest.kind === 'ci-shadow'
-    ? ['plan.json', 'github-matrices.json', 'github-workflow.yml', 'buildkite-pipeline.json']
-    : manifest.kind === 'enrichment-trial'
-    ? ['trial.json', 'trial.rl', 'signals.json', 'input.json', 'report.html']
-    : manifest.kind === 'git-enrichment'
-    ? ['receipt.json', 'history.rl', 'evidence.json', 'report.html']
-    : ['plan.json', 'graph.rl', 'graph.json', 'config.json', 'report.html', 'summary.md'];
-  if (manifest.status !== 'ready' || !required.every(n => Object.hasOwn(manifest.files ?? {}, n))) throw new Error('snapshot manifest is incomplete');
+  const kind = manifest.kind ?? 'plan';
+  const required = {
+    plan: ['plan.json', 'graph.rl', 'graph.json', 'config.json', 'report.html', 'summary.md'],
+    'enrichment-trial': ['trial.json', 'trial.rl', 'signals.json', 'input.json', 'report.html'],
+    'git-enrichment': ['receipt.json', 'history.rl', 'evidence.json', 'report.html'],
+  };
+  if (!Object.hasOwn(required, kind)) throw new Error('unsupported snapshot kind');
+  if (manifest.status !== 'ready' || !required[kind].every(n => Object.hasOwn(manifest.files ?? {}, n))) throw new Error('snapshot manifest is incomplete');
   for (const [name, expected] of Object.entries(manifest.files)) {
     if (name === '.' || name === '..' || path.basename(name) !== name || checksum(fs.readFileSync(path.join(directory, name))) !== expected) throw new Error(`snapshot checksum mismatch: ${name}`);
   }
-  if (manifest.kind === 'plan' || manifest.kind === undefined) {
+  if (kind === 'plan') {
     const trace = readJSON(path.join(directory, 'plan.json')).turbo_trace;
     if (trace && (!Object.hasOwn(manifest.files, 'turbo-trace.json') ||
         digest(readJSON(path.join(directory, 'turbo-trace.json'))) !== trace.receipt_digest)) {
       throw new Error('snapshot Turbo trace receipt is missing or mismatched');
     }
-  }
-  if (manifest.kind === 'cablecar-impact') {
-    verify(path.join(directory, 'trial'));
-    if (fs.existsSync(path.join(directory, 'history'))) verify(path.join(directory, 'history'));
   }
   return manifest;
 }

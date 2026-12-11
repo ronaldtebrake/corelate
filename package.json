@@ -10,21 +10,19 @@
     "corelate": "src/cli.js"
   },
   "scripts": {
-    "test": "node --test",
-    "demo": "node examples/serve-canvas-walkthrough.mjs",
-    "demo:drupal": "node examples/serve-canvas-walkthrough.mjs",
-    "demo:control": "node examples/demo.js"
+    "demo": "node src/cli.js demo",
+    "test": "node --test tests/*.test.js",
+    "test:package": "node --test tests/packed.mjs"
   },
   "dependencies": {
     "@relate/relate": "1.4.0"
   },
   "files": [
     "src/*.js",
-    "src/cablecar/",
-    "examples/*.js",
     "examples/*.mjs",
-    "examples/render-demo-graph.py",
+    "examples/capture-turbo.js",
     "site/",
+    "docs/",
     "README.md"
   ]
 }

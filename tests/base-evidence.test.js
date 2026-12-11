@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fixture } from '../examples/demo.js';
+import { fixture } from './fixtures.js';
 import { publishBaseEvidence, verifyBaseEvidence } from '../src/base-evidence.js';
 import { checksum } from '../src/config.js';
 import { git, inventory } from '../src/inventory.js';

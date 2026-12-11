@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { demoConfig, fixture } from '../examples/demo.js';
+import { demoConfig, fixture } from './fixtures.js';
 import { checksum, digest } from '../src/config.js';
 import { git, inventory } from '../src/inventory.js';
 import { key, plan, readJSON, verify, writeJSON } from '../src/planner.js';

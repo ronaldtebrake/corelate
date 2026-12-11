@@ -108,7 +108,11 @@
         <dl id="trace-facts"></dl>
         <h3>Cypher for this path</h3>
         <pre><code id="trace-query"></code></pre>
-        <a href="evidence/pr-2/replay.json">Open the saved replay</a>
+        <nav class="trace-links" aria-label="Trace resources">
+          <a href="media/corelate-architecture.png">View architecture diagram</a>
+          <a href="https://github.com/ronaldtebrake/corelate#what-relatedb-does">How CoRelate uses RelateDB ↗</a>
+          <a href="evidence/pr-2/replay.json">Open the saved replay</a>
+        </nav>
       </section>
       <footer class="findings">
         <p id="comparison">Both recorded runs caught the link-field bug.</p>
@@ -143,13 +147,13 @@
           <h2 id="install-heading">Run locally</h2>
           <button type="button" class="link" id="copy-run-commands" hidden>Copy commands</button>
         </div>
-        <p>Query the original CI graph with Node.js 22 on Apple silicon or Ubuntu 24.04 x64.</p>
+        <p>Query the included CI graph with Node.js 22 on Apple silicon or Ubuntu 24.04 x64. No Drupal setup needed.</p>
         <pre><code id="run-commands">git clone https://github.com/ronaldtebrake/corelate
 cd corelate
 npm ci
 npm run demo</code></pre>
         <p id="copy-status" role="status"></p>
-        <p>Open <a href="http://127.0.0.1:4185/">127.0.0.1:4185</a> and select <strong>Run RelateDB query</strong>.</p>
+        <p>Open the URL printed in your terminal and select <strong>Run RelateDB query</strong>.</p>
         <p>Offline, open <code>site/index.html</code> and select <strong>Replay saved result</strong>.</p>
       </section>
     </div>

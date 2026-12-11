@@ -204,7 +204,7 @@ if (baseRuntime) {
   }
   baseBindings = conn.query(`
     MATCH (test:RuntimeTest)-[:SOURCE_INPUT]->(:CodeFile)<-[:HAS_INPUT]-(j:TrialJob)
-    WHERE j.runner=test.runner OR (j.runner IS NULL AND test.runner='behat')
+    WHERE j.runner IS NULL OR j.runner=test.runner
     RETURN test.key AS key, j.id AS job ORDER BY key, job
   `).rows;
 }

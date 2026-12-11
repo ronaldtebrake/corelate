@@ -120,7 +120,8 @@ h3 { font-size: .93rem; margin-block: 1rem .5rem; }
 .evidence h2 { margin-bottom: .65rem; }
 .evidence pre, #install pre { background: var(--surface); padding: .85rem 1rem; }
 .evidence pre { max-height: 20rem; overflow: auto; }
-.evidence pre + pre, .evidence a { display: block; margin-top: .7rem; }
+.evidence pre + pre { margin-top: .7rem; }
+.trace-links { margin-top: 1rem; flex-wrap: wrap; gap: .75rem 1.5rem; }
 #trace-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .5rem 1.1rem; }
 #trace-facts dt { font-weight: 650; }
 #trace-facts dd { font: .79rem/1.55 var(--mono); overflow-wrap: anywhere; }
