@@ -147,17 +147,7 @@ class ReduxIntegratedFieldWidgetsHooks implements TrustedCallbackInterface {
 
   #[Hook('field_widget_single_element_link_default_form_alter')]
   public function fieldWidgetSingleElementLinkDefaultWidgetFormAlter(array &$form, FormStateInterface $form_state, array $context): void {
-    if ($this->themeManager->getActiveTheme()->getName() === 'canvas_stark') {
-      // We want the link widget to have less information, so we need to revert
-      // the description mangling happening at
-      // \Drupal\link\Plugin\Field\FieldWidget\LinkWidget::formElement.
-      if (!empty($form['#description'])) {
-        $form['uri']['#description'] = $form['#description'];
-      }
-      else {
-        unset($form['uri']['#description']);
-      }
-    }
+    // Before #3492366 the link widget used its default help.
   }
 
   #[Hook('field_widget_single_element_path_form_alter')]
