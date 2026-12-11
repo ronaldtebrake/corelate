@@ -135,7 +135,7 @@
           <source src="media/corelate-drupal-pr.mp4" type="video/mp4">
           <track kind="captions" data-src="media/corelate-drupal-pr.vtt" srclang="en" label="English" default>
         </video>
-        <p class="film-note">The film shows the earlier local run. The graph above uses <a href="https://github.com/ronaldtebrake/corelate/actions/runs/48879733015">PR #2’s GitHub Actions results</a>.</p>
+        <p class="film-note">Local Drupal footage with <a href="https://github.com/ronaldtebrake/corelate/pull/2">PR #2</a>’s <a href="https://github.com/ronaldtebrake/corelate/actions/runs/48879733015">CI results</a>. An isolated branch stood in for <code>main</code>.</p>
       </section>
 
       <section id="install" aria-labelledby="install-heading">
@@ -147,7 +147,7 @@
         <pre><code id="run-commands">git clone https://github.com/ronaldtebrake/corelate
 cd corelate
 npm ci
-npm run demo:drupal</code></pre>
+npm run demo</code></pre>
         <p id="copy-status" role="status"></p>
         <p>Open <a href="http://127.0.0.1:4185/">127.0.0.1:4185</a> and select <strong>Run RelateDB query</strong>.</p>
         <p>Offline, open <code>site/index.html</code> and select <strong>Replay saved result</strong>.</p>
@@ -155,7 +155,6 @@ npm run demo:drupal</code></pre>
     </div>
     <footer class="about">
       <a href="https://github.com/ronaldtebrake/corelate">Source on GitHub ↗</a>
-      <a href="legacy.html">Earlier demos</a>
       <details id="ai-disclosure">
         <summary>AI disclosure</summary>
         <p>OpenAI Codex assisted with the code, tests, documentation and video. The narration uses Ronald Tebrake’s saved ElevenLabs voice. RelateDB and Playwright produced the test plan and results.</p>

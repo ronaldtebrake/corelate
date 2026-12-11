@@ -1,7 +1,7 @@
 {
   "name": "corelate",
   "version": "0.1.0",
-  "description": "Auditable shadow test planning with Relate",
+  "description": "Select tests for a pull request using coverage saved in RelateDB",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -11,8 +11,9 @@
   },
   "scripts": {
     "test": "node --test",
+    "demo": "node examples/serve-canvas-walkthrough.mjs",
     "demo:drupal": "node examples/serve-canvas-walkthrough.mjs",
-    "demo": "node examples/demo.js"
+    "demo:control": "node examples/demo.js"
   },
   "dependencies": {
     "@relate/relate": "1.4.0"
@@ -21,10 +22,9 @@
     "src/*.js",
     "src/cablecar/",
     "examples/*.js",
-    "examples/hosted-proof/",
+    "examples/*.mjs",
     "examples/render-demo-graph.py",
-    "examples/render-hosted-proof.py",
-    "README.md",
-    "assets/readme-banner.svg"
+    "site/",
+    "README.md"
   ]
 }

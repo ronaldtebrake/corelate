@@ -1,13 +1,13 @@
-name: Graph demo
+name: Publish CoRelate demo
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - .github/scripts/install-relate-git.sh
       - .github/workflows/pages.yml
-      - examples/**
+      - examples/replay-drupal-editor.mjs
+      - tests/drupal-editor-replay.test.js
       - package*.json
       - site/**
       - src/**
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       pages: read
@@ -32,42 +32,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
       - run: npm ci
-      - run: python -m pip install 'relate-db==1.4.0' 'neo4j-viz==1.14.0'
-      - name: Install the signed Relate release
-        env:
-          DO_NOT_TRACK: '1'
-          XDG_CONFIG_HOME: ${{ runner.temp }}/corelate-config
-        run: bash .github/scripts/install-relate-git.sh "$RUNNER_TEMP/relate-linux-arm64"
-      - name: Verify and render the synthetic fixture
-        env:
-          DO_NOT_TRACK: '1'
-          XDG_CONFIG_HOME: ${{ runner.temp }}/corelate-config
-        run: |
-          set -euo pipefail
-          demo="$(mktemp -d "$RUNNER_TEMP/corelate-demo.XXXXXX")"
-          output="$RUNNER_TEMP/corelate-pages"
-          npm run demo -- "$demo/plan"
-          node examples/verify-demo.js "$demo/plan" | tee "$demo/selection.json"
-          node examples/demo-history.js "$demo/plan" "$RUNNER_TEMP/relate-linux-arm64"
-          mkdir -p "$output/graphs" "$output/evidence"
-          cp -R site/. "$output/"
-          python examples/render-hosted-proof.py examples/hosted-proof "$output"
-          python examples/render-relate-pilot.py site/evidence/relate-pilot-1151.json "$output/graphs/relate-pilot-1151.html"
-          python examples/render-repository-explorer.py "$output"
-          cp "$demo/selection.json" "$output/evidence/selection.json"
-          python examples/render-demo-graph.py "$demo/plan/graph.rl" "$output/graphs/relate-plan.html"
-          python examples/render-demo-graph.py "$demo/plan-without-authorization-edge/graph.rl" "$output/graphs/relate-control.html"
-          python examples/render-demo-graph.py --history "$demo/plan-native-history/trial/trial.rl" "$output/graphs/relate-history.html"
-          for log in base-media head-media base-export head-export; do
-            cp "$demo/plan-evidence/$log.tap" "$output/evidence/$log.tap.txt"
-          done
+      - name: Verify the PR graph, offline replay and full-run fallback
+        run: node --test tests/drupal-editor-replay.test.js
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: ${{ runner.temp }}/corelate-pages
+          path: site
 
   deploy:
     needs: build
@@ -79,6 +49,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy graph demo
+      - name: Deploy CoRelate
         id: deployment
         uses: actions/deploy-pages@v4

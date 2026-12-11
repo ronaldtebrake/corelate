@@ -328,7 +328,7 @@
   };
   function followHash() {
     if (['#hosted-proof', '#hosted-graph', '#sdlc', '#explore', '#relate-pilot', '#how-it-works'].includes(location.hash)) {
-      location.replace('legacy.html' + location.hash);
+      location.replace('#notebook');
       return;
     }
     if (location.hash === '#ai-disclosure') byId('ai-disclosure').open = true;

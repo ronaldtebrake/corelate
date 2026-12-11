@@ -57,3 +57,16 @@ test('missing, corrupt or substituted PR evidence requires all eight cases', t =
     writeFileSync(join(dir,file), read(file));
   }
 });
+
+test('the README uses the demo install steps, actual PR query and recorded timings', () => {
+  const readme = readFileSync(new URL('../README.md', site), 'utf8');
+  const page = readFileSync(new URL('index.html', site), 'utf8');
+  const commands = page.match(/<code id="run-commands">([^<]+)<\/code>/);
+  assert.ok(commands && readme.includes(commands[1]), 'Check the setup commands on Pages and in the README');
+  assert.ok(readme.includes(read('selection.cypher').toString().trim()), 'Update the README query');
+  const { selected, full } = JSON.parse(read('comparison.json'));
+  for (const run of [selected, full]) {
+    const time = (run.durationMs / 1000).toFixed(1);
+    assert.ok(readme.includes(`| ${run.lines.length} | ${time} s |`), 'Check README results against comparison.json');
+  }
+});

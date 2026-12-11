@@ -1,6 +1,6 @@
 # Source ingestion
 
-CoRelate turns source material into revision-scoped facts before it queries impact. The Rust pilot used the two exact Git trees, reviewed Cargo package and dependency relationships, and the original CI configuration for task membership. The hosted control also imports exact-base test coverage and native Git history. These sources give the plan facts about files, dependencies, tests, and CI commands.
+CoRelate stores evidence for a specific Git revision before querying a change. In the [Drupal example](../README.md#what-relatedb-does), a Playwright test links to a request and the corresponding PHP method. The general CLI can also import reviewed dependencies and source analysis.
 
 The impact query runs against Relate through its JavaScript SDK. CI can capture expensive evidence separately, retain its revision and provenance, and load it with the Git change. External analyzers supply evidence for the graph. The reviewed policy controls which task boundaries are complete enough to propose omissions.
 
@@ -27,11 +27,14 @@ This evidence can retain a task or add an explanation to a task already in scope
 
 In a two-test Vitest fixture, Turbo 2.11.13 linked the changed `src/tax.js` to the unchanged `test/checkout.test.js`. The control deliberately leaves that dependency out of a policy marked complete. CoRelate proposes omitting the checkout task in the control and retains it when the Turbo edge is added. With the reviewed dependency restored, both plans retain checkout and propose omitting label. The imported edge gives reviewers another path to inspect.
 
-Run the optional fixture to see the effect of deliberately withholding the checkout dependency. For the optional rendering step, [install the Python renderer dependencies](../README.md#run-the-demo). The baseline then proposes omitting checkout, and the imported source witness brings it back into the shadow plan. The fixture also compares both plans with the reviewed dependency restored.
+Run the optional fixture to see the effect of deliberately withholding the checkout dependency. The baseline then proposes omitting checkout, and the imported source witness brings it back into the shadow plan. The fixture also compares both plans with the reviewed dependency restored.
 
 ```sh
 pilot_dir=$(mktemp -d)
 node examples/demo-turbo.js /path/to/turbo "$pilot_dir/demo"
+# Optional visualization
+python3.11 -m venv .venv
+.venv/bin/python -m pip install 'relate-db==1.4.0' 'neo4j-viz==1.14.0'
 .venv/bin/python examples/render-demo-graph.py --turbo \
   "$pilot_dir/demo/withheld-input-with-turbo/graph.rl" "$pilot_dir/turbo-graph.html"
 ```
